@@ -1,0 +1,8 @@
+# 私有資料：密碼雜湊、規則卡片、站點設定、廣告 ID 都唔應該上傳到 GitHub
+/data/
+/ads.txt
+
+# 作業系統／編輯器
+.DS_Store
+Thumbs.db
+*.swp
