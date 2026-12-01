@@ -1,0 +1,15 @@
+# 該專案由 TManOxO 及 AI 建立而成
+# 作者 Github: @TManOxO
+# 專案倉庫：TManOxO/Omni-AIO-Hub
+
+<IfModule mod_rewrite.c>
+RewriteEngine On
+# 禁止直接存取 data 目錄（passhash、規則檔皆不可外網下載）
+RewriteRule ^data/ - [R=403,L]
+</IfModule>
+
+# Session Cookie 安全標頭
+<IfModule mod_headers.c>
+  Header edit Set-Cookie ^(.*)$ $1;HttpOnly;SameSite=Lax
+  Header always edit Set-Cookie ^(.*)$ $1;Secure env=HTTPS
+</IfModule>
