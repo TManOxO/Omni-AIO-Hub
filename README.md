@@ -10,6 +10,7 @@ Omni-AIO-Hub 是一個仿 DokuWiki、純檔案儲存、無資料庫的 All-in-On
 ![License](https://img.shields.io/badge/license-MIT-0a84ff)
 
 ---
+
 <details>
   <summary>目錄</summary>
 ## 目錄
@@ -31,7 +32,7 @@ Omni-AIO-Hub 是一個仿 DokuWiki、純檔案儲存、無資料庫的 All-in-On
 - [注意事項](#注意事項)
 - [授權](#授權)
 </details>
----
+
 <details>
   <summary>功能</summary>
 ## 功能
@@ -84,7 +85,7 @@ Omni-AIO-Hub 是一個仿 DokuWiki、純檔案儲存、無資料庫的 All-in-On
 - 首頁文案支援**基本 Markdown**（`#` 標題、`-` 清單、`**粗體**`、`` `code` ``、`[文字](網址)`），可在站點設定即時編輯及預覽。
 - 新增分頁時會自動放入兩張範本卡片（DNS 防泄漏、去廣告 MITM）作為參考；新增卡片時也可從範本下拉選單快速填入欄位（只會預填，仍需按「儲存卡片」）。
 </details>
----
+
 <details>
   <summary>系統需求</summary>
 ## 系統需求
@@ -108,7 +109,7 @@ Omni-AIO-Hub 是一個仿 DokuWiki、純檔案儲存、無資料庫的 All-in-On
 - PHP 8.0 以上：完全可用（本專案避開了 PHP 8 專屬語法，因此向下相容）。
 - 如果主機仍是 PHP 7.2／7.3，會因為箭頭函式直接 Parse error，請升級。
 </details>
----
+
 <details>
   <summary>安裝步驟</summary>
 ## 安裝步驟
@@ -207,7 +208,7 @@ services:
 > 如果 `.htaccess` 沒有生效（`data/` 可以被直接開啟），在容器補開模組再重啟：`docker compose exec rule-hub a2enmod rewrite headers && docker compose restart`。
 > Synology NAS 用「Container Manager → 專案 → 新增」，將這段 compose 貼進去、資料夾指向網站目錄即可（記得先備份 `data/`）。
 </details>
----
+
 <details>
   <summary>檔案與目錄權限</summary>
 ## 檔案與目錄權限
@@ -236,7 +237,7 @@ find data -type f -exec chmod 600 {} \;
 
 > 如果你不想「根目錄可寫」，可以放棄自動寫 `ads.txt`，改用「③ 中繼標記」或手動建立 `ads.txt`。
 </details>
----
+
 <details>
   <summary>檔案結構</summary>
 ## 檔案結構
@@ -282,7 +283,7 @@ Omni-AIO-Hub/
         └── site-icon.*        # 該分頁的站點圖案（選用）
 ```
 </details>
----
+
 <details>
   <summary>規則檔格式範例</summary>
 ## 規則檔格式範例
@@ -332,7 +333,7 @@ DOMAIN-SUFFIX,example.com,Proxy
 
 > 規則條數由規則本體的非空、非註解（`#`）行數自動計算，不需手動填寫。
 </details>
----
+
 <details>
   <summary>日常使用</summary>
 ## 日常使用
@@ -346,7 +347,7 @@ DOMAIN-SUFFIX,example.com,Proxy
 | 換管理密碼 | 刪除 `data/passhash.txt` → 重跑 `make-hash.php?pwd=新密碼` |
 | 備份 | 直接壓縮 `data/`；還原就解壓覆蓋 |
 </details>
----
+
 <details>
   <summary>部署注意事項</summary>
 ## 部署注意事項
@@ -386,7 +387,7 @@ Session Cookie 在 HTTPS 下會自動加上 `Secure`；站點圖案上傳、密�
 
 Font Awesome 6 由 jsDelivr CDN 載入（用於公告／Dock 自訂圖示），CDN 掛掉圖示會空白，但功能不受影響。如果不想依賴 CDN，把 CSS 下載到 `assets/` 再改 `<link>`。
 </details>
----
+
 <details>
   <summary>網頁版本日誌</summary>
 ## 從 v8 升級（v9 分頁）
@@ -426,7 +427,7 @@ Font Awesome 6 由 jsDelivr CDN 載入（用於公告／Dock 自訂圖示），C
 - 舊 `settings.json` 沒有 `announcement_types`／`dock_items` 時會自動套用內建類型與 Dock；第一次在站點設定儲存後才會寫入這兩個鍵。
 - 舊的單一分類 `@category:` 仍可讀取；重新編輯卡片並多選分類後，會變成多行 `@category:`。
 </details>
----
+
 <details>
   <summary>權限建議</summary>
 ## 權限建議（Synology ACL，http 使用者）
@@ -434,7 +435,7 @@ Font Awesome 6 由 jsDelivr CDN 載入（用於公告／Dock 自訂圖示），C
 - 網站根目錄（PHP、CSS）：讀取全部勾選；管理權限全部不勾。
 - `data/` 與 `data/pages/`：可讀、可寫、可刪除個別檔案；不需勾「刪除子資料夾及檔案」以外的進階寫入屬性。
 </details>
----
+
 <details>
   <summary>注意事項</summary>
 ## 注意事項
@@ -446,7 +447,9 @@ Font Awesome 6 由 jsDelivr CDN 載入（用於公告／Dock 自訂圖示），C
 - `make-hash.php` 產生密碼後建議重新命名或刪除，避免長期暴露。
 - 規則僅供學習與個人使用，請遵守當地網路法規。
 </details>
+
 ---
+
 <details>
   <summary>授權</summary>
   
