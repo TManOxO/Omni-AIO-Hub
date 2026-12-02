@@ -84,6 +84,7 @@ Omni-AIO-Hub 是一個仿 DokuWiki、純檔案儲存、無資料庫的 All-in-On
 
 <details>
   <summary>系統需求</summary>
+
 ## 系統需求
 
 | 項目 | 需求 | 備註 |
@@ -108,6 +109,7 @@ Omni-AIO-Hub 是一個仿 DokuWiki、純檔案儲存、無資料庫的 All-in-On
 
 <details>
   <summary>安裝步驟</summary>
+
 ## 安裝步驟
 
 ### 1. 上傳檔案
@@ -207,6 +209,7 @@ services:
 
 <details>
   <summary>檔案與目錄權限</summary>
+
 ## 檔案與目錄權限
 
 | 路徑 | 需要權限 | 原因 |
@@ -236,6 +239,7 @@ find data -type f -exec chmod 600 {} \;
 
 <details>
   <summary>檔案結構</summary>
+
 ## 檔案結構
 
 ```
@@ -282,6 +286,7 @@ Omni-AIO-Hub/
 
 <details>
   <summary>規則檔格式範例</summary>
+
 ## 規則檔格式範例
 
 ```
@@ -332,6 +337,7 @@ DOMAIN-SUFFIX,example.com,Proxy
 
 <details>
   <summary>日常使用</summary>
+
 ## 日常使用
 
 | 想做的事 | 去哪 |
@@ -346,6 +352,7 @@ DOMAIN-SUFFIX,example.com,Proxy
 
 <details>
   <summary>部署注意事項</summary>
+
 ## 部署注意事項
 
 **1. 一定要封鎖 `data/`**
@@ -386,6 +393,7 @@ Font Awesome 6 由 jsDelivr CDN 載入（用於公告／Dock 自訂圖示），C
 
 <details>
   <summary>網頁版本日誌</summary>
+
 ## 從 v8 升級（v9 分頁）
 
 - 覆蓋網頁檔即可（`*.php`、`lib/`、`assets/`、`.htaccess`、`README.md`），**不要覆蓋 `data/`**；v9 新增 `lib/sections.php`，必須一併上傳。
@@ -426,6 +434,7 @@ Font Awesome 6 由 jsDelivr CDN 載入（用於公告／Dock 自訂圖示），C
 
 <details>
   <summary>權限建議</summary>
+
 ## 權限建議（Synology ACL，http 使用者）
 
 - 網站根目錄（PHP、CSS）：讀取全部勾選；管理權限全部不勾。
@@ -434,6 +443,7 @@ Font Awesome 6 由 jsDelivr CDN 載入（用於公告／Dock 自訂圖示），C
 
 <details>
   <summary>注意事項</summary>
+
 ## 注意事項
 
 - 若使用 Nginx，`.htaccess` 不會生效，請在虛擬主機設定加入：
