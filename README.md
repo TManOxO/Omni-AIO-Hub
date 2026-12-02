@@ -24,7 +24,6 @@ Omni-AIO-Hub 是一個仿 DokuWiki、純檔案儲存、無資料庫的 All-in-On
 - [規則檔格式範例](#規則檔格式範例)
 - [日常使用](#日常使用)
 - [部署注意事項](#部署注意事項)
-- [權限建議（Synology ACL，http 使用者）](#權限建議synology-aclhttp-使用者)
 - [注意事項](#注意事項)
 </details>
 
@@ -127,6 +126,50 @@ chmod 700 data
 ```
 
 > Synology Web Station：用 File Station 建立 `data` 資料夾，右鍵 → 內容 → 權限，給 `http`（或 `httpd`）使用者「讀取／寫入」。
+
+<details>
+  <summary>Synology 文件夾權限建議（Synology ACL，http 使用者）</summary>
+
+- 網站根目錄（PHP、CSS）：讀取全部勾選；管理權限全部不勾。
+- `data/` 與 `data/pages/`：可讀、可寫、可刪除個別檔案；不需勾「刪除子資料夾及檔案」以外的進階寫入屬性。
+
+<details>
+  <summary>權限設定（http 使用者）</summary>
+
+- 繼承自：`<無>`
+- 類型：允許
+- 套用至：全部
+</details>
+
+<details>
+  <summary>管理：全部不勾</summary>
+
+- ☐ 變更權限
+- ☐ 取得擁有權
+</details>
+
+<details>
+  <summary>讀取：全部勾選</summary>
+
+- ✅ 周遊資料夾/執行檔案
+- ✅ 列出資料夾/讀取資料
+- ✅ 讀取屬性
+- ✅ 讀取擴充屬性
+- ✅ 讀取權限
+</details>
+
+<details>
+  <summary>寫入</summary>
+
+- ✅ 建立檔案/寫入資料
+- ✅ 建立資料夾/附加資料
+- ☐ 寫入屬性
+- ☐ 寫入擴充屬性
+- ☐ 刪除子資料夾及檔案
+- ✅ 刪除
+</details>
+</details>
+
 > cPanel / DirectAdmin：用「檔案管理員」把 `data` 權限設為 `0755` 或 `0700`（視主機執行使用者而定）。
 
 ### 3. 產生管理密碼
@@ -432,52 +475,7 @@ Font Awesome 6 由 jsDelivr CDN 載入（用於公告／Dock 自訂圖示），C
 - 舊的單一分類 `@category:` 仍可讀取；重新編輯卡片並多選分類後，會變成多行 `@category:`。
 </details>
 
-<details>
-  <summary>權限建議</summary>
-
-## 權限建議（Synology ACL，http 使用者）
-
-- 網站根目錄（PHP、CSS）：讀取全部勾選；管理權限全部不勾。
-- `data/` 與 `data/pages/`：可讀、可寫、可刪除個別檔案；不需勾「刪除子資料夾及檔案」以外的進階寫入屬性。
-
-<details>
-  <summary>權限設定（http 使用者）</summary>
-
-- 繼承自：`<無>`
-- 類型：允許
-- 套用至：全部
-</details>
-
-<details>
-  <summary>管理：全部不勾</summary>
-
-- ☐ 變更權限
-- ☐ 取得擁有權
-</details>
-
-<details>
-  <summary>讀取：全部勾選</summary>
-
-- ✅ 周遊資料夾/執行檔案
-- ✅ 列出資料夾/讀取資料
-- ✅ 讀取屬性
-- ✅ 讀取擴充屬性
-- ✅ 讀取權限
-</details>
-
-<details>
-  <summary>寫入</summary>
-
-- ✅ 建立檔案/寫入資料
-- ✅ 建立資料夾/附加資料
-- ☐ 寫入屬性
-- ☐ 寫入擴充屬性
-- ☐ 刪除子資料夾及檔案
-- ✅ 刪除
-</details>
-
-</details>
-
+---
 <details>
   <summary>注意事項</summary>
 
