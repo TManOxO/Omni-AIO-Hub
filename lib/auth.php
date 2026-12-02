@@ -1,7 +1,8 @@
 <?php
 // 該專案由 TManOxO 及 AI 建立而成
 // 作者 Github: @TManOxO
-// 專案倉庫：TManOxO/Omni-AIO-Hub
+// 專案倉庫：TManOxO/Omni‑AIO‑Hub
+// 本檔隨專案依 MIT License 授權，完整條件參閱專案根目錄 LICENSE
 
 // lib/auth.php — 登入認證：bcrypt 雜湊、Session 指紋、閒置逾時
 require_once __DIR__ . '/../config.php';
@@ -49,7 +50,8 @@ function auth_logout(): void {
 }
 // 該專案由 TManOxO 及 AI 建立而成
 // 作者 Github: @TManOxO
-// 專案倉庫：TManOxO/Omni-AIO-Hub
+// 專案倉庫：TManOxO/Omni‑AIO‑Hub
+// 本檔隨專案依 MIT License 授權，完整條件參閱專案根目錄 LICENSE
 
 function auth_require_login(): void {
     if (!auth_check_login()) {

@@ -1,7 +1,8 @@
 <?php
 // 該專案由 TManOxO 及 AI 建立而成
 // 作者 Github: @TManOxO
-// 專案倉庫：TManOxO/Omni-AIO-Hub
+// 專案倉庫：TManOxO/Omni‑AIO‑Hub
+// 本檔隨專案依 MIT License 授權，完整條件參閱專案根目錄 LICENSE
 
 // site-icon.php — 輸出上傳的站點圖案（避免直接暴露 data 目錄）
 // v9：圖案按分頁存放（data/sections_data/<分頁>/site-icon.*），用 ?s=<分頁id> 指定；

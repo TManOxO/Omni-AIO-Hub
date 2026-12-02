@@ -1,7 +1,8 @@
 <?php
 // 該專案由 TManOxO 及 AI 建立而成
 // 作者 Github: @TManOxO
-// 專案倉庫：TManOxO/Omni-AIO-Hub
+// 專案倉庫：TManOxO/Omni‑AIO‑Hub
+// 本檔隨專案依 MIT License 授權，完整條件參閱專案根目錄 LICENSE
 
 // lib/site-settings.php — 站點文案與公告設定（每個分頁獨立一份，無資料庫）
 // v9：設定檔改存 data/sections_data/<分頁>/settings.json，各分頁互不影響。
@@ -197,7 +198,8 @@ function site_clean_announcement_types($list): array {
 }
 // 該專案由 TManOxO 及 AI 建立而成
 // 作者 Github: @TManOxO
-// 專案倉庫：TManOxO/Omni-AIO-Hub
+// 專案倉庫：TManOxO/Omni‑AIO‑Hub
+// 本檔隨專案依 MIT License 授權，完整條件參閱專案根目錄 LICENSE
 
 /** 淨化 Dock 項目：action 只接受 home / search / link，空白標籤自動剔除 */
 function site_clean_dock_items($list): array {
@@ -311,7 +313,8 @@ function site_dock_items_load(): array {
 }
 // 該專案由 TManOxO 及 AI 建立而成
 // 作者 Github: @TManOxO
-// 專案倉庫：TManOxO/Omni-AIO-Hub
+// 專案倉庫：TManOxO/Omni‑AIO‑Hub
+// 本檔隨專案依 MIT License 授權，完整條件參閱專案根目錄 LICENSE
 
 /** 儲存底部 Dock 項目 */
 function site_dock_items_save(array $items): bool {

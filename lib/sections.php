@@ -1,7 +1,8 @@
 <?php
 // 該專案由 TManOxO 及 AI 建立而成
 // 作者 Github: @TManOxO
-// 專案倉庫：TManOxO/Omni-AIO-Hub
+// 專案倉庫：TManOxO/Omni‑AIO‑Hub
+// 本檔隨專案依 MIT License 授權，完整條件參閱專案根目錄 LICENSE
 
 // lib/sections.php — 軟件分頁（多軟件／多租戶）設定：data/sections.json
 //
@@ -233,7 +234,8 @@ function sections_rename(string $id, string $label): array {
 }
 // 該專案由 TManOxO 及 AI 建立而成
 // 作者 Github: @TManOxO
-// 專案倉庫：TManOxO/Omni-AIO-Hub
+// 專案倉庫：TManOxO/Omni‑AIO‑Hub
+// 本檔隨專案依 MIT License 授權，完整條件參閱專案根目錄 LICENSE
 
 /** 刪除分頁（只移除分頁按鈕，不刪資料夾，避免誤刪已寫入的規則） */
 function sections_delete(string $id): array {
@@ -423,7 +425,8 @@ function section_settings_file(string $id): string {
 }
 // 該專案由 TManOxO 及 AI 建立而成
 // 作者 Github: @TManOxO
-// 專案倉庫：TManOxO/Omni-AIO-Hub
+// 專案倉庫：TManOxO/Omni‑AIO‑Hub
+// 本檔隨專案依 MIT License 授權，完整條件參閱專案根目錄 LICENSE
 
 /**
  * 舊版資料遷移（只做一次）：

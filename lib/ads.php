@@ -1,7 +1,8 @@
 <?php
 // 該專案由 TManOxO 及 AI 建立而成
 // 作者 Github: @TManOxO
-// 專案倉庫：TManOxO/Omni-AIO-Hub
+// 專案倉庫：TManOxO/Omni‑AIO‑Hub
+// 本檔隨專案依 MIT License 授權，完整條件參閱專案根目錄 LICENSE
 
 // lib/ads.php — v8 AdSense／第三方廣告設定與前端輸出（無資料庫，設定存 data/ads.json）
 require_once __DIR__ . '/../config.php';
@@ -137,7 +138,8 @@ function ads_normalize_settings($input): array {
 
 // 該專案由 TManOxO 及 AI 建立而成
 // 作者 Github: @TManOxO
-// 專案倉庫：TManOxO/Omni-AIO-Hub
+// 專案倉庫：TManOxO/Omni‑AIO‑Hub
+// 本檔隨專案依 MIT License 授權，完整條件參閱專案根目錄 LICENSE
 
     // 舊版沒有 verify_method 時，依原本兩個開關推回一個預設方式，避免升級後驗證碼消失。
     $method = (string)($input['verify_method'] ?? '');
@@ -294,7 +296,8 @@ function ads_output_script(): bool {
 }
 // 該專案由 TManOxO 及 AI 建立而成
 // 作者 Github: @TManOxO
-// 專案倉庫：TManOxO/Omni-AIO-Hub
+// 專案倉庫：TManOxO/Omni‑AIO‑Hub
+// 本檔隨專案依 MIT License 授權，完整條件參閱專案根目錄 LICENSE
 
 /** 是否輸出 google-adsense-account meta 到全站 head */
 function ads_output_meta(): bool {
@@ -330,7 +333,8 @@ function ads_position_active(string $id): bool {
 }
 // 該專案由 TManOxO 及 AI 建立而成
 // 作者 Github: @TManOxO
-// 專案倉庫：TManOxO/Omni-AIO-Hub
+// 專案倉庫：TManOxO/Omni‑AIO‑Hub
+// 本檔隨專案依 MIT License 授權，完整條件參閱專案根目錄 LICENSE
 
 /** 是否有任何已設定的廣告位（用來判斷即使選 meta／ads.txt，仍需載入廣告執行腳本） */
 function ads_has_active_units(): bool {
@@ -419,7 +423,8 @@ function ads_render(string $id): string {
     ];
 // 該專案由 TManOxO 及 AI 建立而成
 // 作者 Github: @TManOxO
-// 專案倉庫：TManOxO/Omni-AIO-Hub
+// 專案倉庫：TManOxO/Omni‑AIO‑Hub
+// 本檔隨專案依 MIT License 授權，完整條件參閱專案根目錄 LICENSE
 
     $attrHtml = '';
     foreach ($attrs as $name => $value) {

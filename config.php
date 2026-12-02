@@ -1,7 +1,8 @@
 <?php
 // 該專案由 TManOxO 及 AI 建立而成
 // 作者 Github: @TManOxO
-// 專案倉庫：TManOxO/Omni-AIO-Hub
+// 專案倉庫：TManOxO/Omni‑AIO‑Hub
+// 本檔隨專案依 MIT License 授權，完整條件參閱專案根目錄 LICENSE
 // config.php — 全站設定（繁體中文介面、無資料庫、檔案儲存）
 define('DATA_ROOT', __DIR__ . '/data');
 define('PASSHASH_FILE', DATA_ROOT . '/passhash.txt');

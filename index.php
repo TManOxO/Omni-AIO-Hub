@@ -1,7 +1,8 @@
 <?php
 // 該專案由 TManOxO 及 AI 建立而成
 // 作者 Github: @TManOxO
-// 專案倉庫：TManOxO/Omni-AIO-Hub
+// 專案倉庫：TManOxO/Omni‑AIO‑Hub
+// 本檔隨專案依 MIT License 授權，完整條件參閱專案根目錄 LICENSE
 // index.php — 公開首頁（仿 Rule-Hub 版面），點卡片開啟詳情模態視窗
 require __DIR__ . '/lib/auth.php';
 require __DIR__ . '/lib/wiki-file.php';
@@ -51,7 +52,8 @@ if (!$activeSection) {
     $pickerHtml = md_basic_render($pickerMd);
 // 該專案由 TManOxO 及 AI 建立而成
 // 作者 Github: @TManOxO
-// 專案倉庫：TManOxO/Omni-AIO-Hub
+// 專案倉庫：TManOxO/Omni‑AIO‑Hub
+// 本檔隨專案依 MIT License 授權，完整條件參閱專案根目錄 LICENSE
     // v9.4：首頁分頁畫面同樣顯示公告（與內頁同一份資料，可在站點設定新增／編輯／排序）
     $announcements = $site['announcements'];
     $announcementTypes = [];
@@ -76,6 +78,7 @@ if (!$activeSection) {
 該專案由 TManOxO 及 AI 建立而成
 作者 Github: @TManOxO
 專案倉庫：TManOxO/Omni-AIO-Hub
+本檔隨專案依 MIT License 授權，完整條件參閱專案根目錄 LICENSE
 -->
 <!-- 分頁選擇畫面：頂部沿用首頁品牌列，下面用分頁 pills 直接進入各軟件分頁 -->
 <header class="site-header">
@@ -196,6 +199,7 @@ if (!$activeSection) {
 該專案由 TManOxO 及 AI 建立而成
 作者 Github: @TManOxO
 專案倉庫：TManOxO/Omni-AIO-Hub
+本檔隨專案依 MIT License 授權，完整條件參閱專案根目錄 LICENSE
 -->
 <script src="assets/ads.js" defer></script>
 </body>
@@ -230,7 +234,8 @@ $mitmTotal = count(array_filter($pages, fn($p) => strtolower($p['meta']['mitm'])
 $now = date('Y-m-d H:i');
 // 該專案由 TManOxO 及 AI 建立而成
 // 作者 Github: @TManOxO
-// 專案倉庫：TManOxO/Omni-AIO-Hub
+// 專案倉庫：TManOxO/Omni‑AIO‑Hub
+// 本檔隨專案依 MIT License 授權，完整條件參閱專案根目錄 LICENSE
 // 分類清單：已設定分類為主，再補上規則中出現但尚未列入清單的分類
 $pills = [];
 foreach ($categories as $c) {
@@ -304,6 +309,7 @@ function e(?string $s): string { return htmlspecialchars((string)$s, ENT_QUOTES,
 該專案由 TManOxO 及 AI 建立而成
 作者 Github: @TManOxO
 專案倉庫：TManOxO/Omni-AIO-Hub
+本檔隨專案依 MIT License 授權，完整條件參閱專案根目錄 LICENSE
 -->
 <!-- v9 軟件分頁切換列：顏色可於站點設定自訂，順序可拖曳 -->
 <div class="container">
@@ -426,6 +432,7 @@ function e(?string $s): string { return htmlspecialchars((string)$s, ENT_QUOTES,
 該專案由 TManOxO 及 AI 建立而成
 作者 Github: @TManOxO
 專案倉庫：TManOxO/Omni-AIO-Hub
+本檔隨專案依 MIT License 授權，完整條件參閱專案根目錄 LICENSE
 -->
   <!-- 規則卡片網格 -->
   <section class="grid" id="plugin-grid">
@@ -608,6 +615,7 @@ function e(?string $s): string { return htmlspecialchars((string)$s, ENT_QUOTES,
 該專案由 TManOxO 及 AI 建立而成
 作者 Github: @TManOxO
 專案倉庫：TManOxO/Omni-AIO-Hub
+本檔隨專案依 MIT License 授權，完整條件參閱專案根目錄 LICENSE
 -->
 <!-- 底部 Dock（項目可在「站點設定」新增／刪除／修改） -->
 <nav class="dock">
@@ -695,7 +703,8 @@ function copyText(text, btn) {
 }
 // 該專案由 TManOxO 及 AI 建立而成
 // 作者 Github: @TManOxO
-// 專案倉庫：TManOxO/Omni-AIO-Hub
+// 專案倉庫：TManOxO/Omni‑AIO‑Hub
+// 本檔隨專案依 MIT License 授權，完整條件參閱專案根目錄 LICENSE
 /* ---------- 詳情模態視窗 ---------- */
 const overlay = document.getElementById('modal-overlay');
 
@@ -813,7 +822,8 @@ function openModal(card) {
   document.getElementById('m-preview-label').textContent = '覆寫源碼預覽（.' + detectRuleExt(d.url, rawCode) + '）：';
 // 該專案由 TManOxO 及 AI 建立而成
 // 作者 Github: @TManOxO
-// 專案倉庫：TManOxO/Omni-AIO-Hub
+// 專案倉庫：TManOxO/Omni‑AIO‑Hub
+// 本檔隨專案依 MIT License 授權，完整條件參閱專案根目錄 LICENSE
   // 底部按鈕
   const installBtn = document.getElementById('m-install');
   if (d.install) {
@@ -895,6 +905,7 @@ document.addEventListener('mousemove', e => {
 該專案由 TManOxO 及 AI 建立而成
 作者 Github: @TManOxO
 專案倉庫：TManOxO/Omni-AIO-Hub
+本檔隨專案依 MIT License 授權，完整條件參閱專案根目錄 LICENSE
 -->
 <script src="assets/ads.js" defer></script>
 </body>

@@ -1,7 +1,8 @@
 <?php
 // 該專案由 TManOxO 及 AI 建立而成
 // 作者 Github: @TManOxO
-// 專案倉庫：TManOxO/Omni-AIO-Hub
+// 專案倉庫：TManOxO/Omni‑AIO‑Hub
+// 本檔隨專案依 MIT License 授權，完整條件參閱專案根目錄 LICENSE
 
 // lib/wiki-file.php — 仿 DokuWiki 純文字檔案儲存（無資料庫）
 // v9：改為「按分頁（軟件）」獨立儲存，每個分頁的卡片與分類放在自己的資料夾，互不影響。
@@ -202,7 +203,8 @@ function wiki_category_counts(array $pages): array {
 }
 // 該專案由 TManOxO 及 AI 建立而成
 // 作者 Github: @TManOxO
-// 專案倉庫：TManOxO/Omni-AIO-Hub
+// 專案倉庫：TManOxO/Omni‑AIO‑Hub
+// 本檔隨專案依 MIT License 授權，完整條件參閱專案根目錄 LICENSE
 
 /* ---------------- 分類管理（data/sections_data/<分頁>/categories.json，無資料庫） ---------------- */
 
@@ -388,7 +390,8 @@ function wiki_rename_category(string $old, string $new): array {
     }
 // 該專案由 TManOxO 及 AI 建立而成
 // 作者 Github: @TManOxO
-// 專案倉庫：TManOxO/Omni-AIO-Hub
+// 專案倉庫：TManOxO/Omni‑AIO‑Hub
+// 本檔隨專案依 MIT License 授權，完整條件參閱專案根目錄 LICENSE
 
     // 1) 更新清單：沿用原位置，原本不存在則附加到最後
     $idx = array_search($old, $list, true);

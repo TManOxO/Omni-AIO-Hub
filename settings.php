@@ -1,7 +1,8 @@
 <?php
 // 該專案由 TManOxO 及 AI 建立而成
 // 作者 Github: @TManOxO
-// 專案倉庫：TManOxO/Omni-AIO-Hub
+// 專案倉庫：TManOxO/Omni‑AIO‑Hub
+// 本檔隨專案依 MIT License 授權，完整條件參閱專案根目錄 LICENSE
 
 // settings.php — 站點文案與公告設定（需登入，無資料庫，存 data/settings.json）
 require __DIR__ . '/lib/auth.php';
@@ -130,7 +131,8 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
         }
 // 該專案由 TManOxO 及 AI 建立而成
 // 作者 Github: @TManOxO
-// 專案倉庫：TManOxO/Omni-AIO-Hub
+// 專案倉庫：TManOxO/Omni‑AIO‑Hub
+// 本檔隨專案依 MIT License 授權，完整條件參閱專案根目錄 LICENSE
         if (trim($values['site_name'] ?? '') === '') {
             $_SESSION['settings_flash'] = '站點名稱不可為空。';
         } elseif (site_settings_save($values)) {
@@ -375,7 +377,8 @@ $flash = $_SESSION['settings_flash'] ?? '';
 unset($_SESSION['settings_flash']);
 // 該專案由 TManOxO 及 AI 建立而成
 // 作者 Github: @TManOxO
-// 專案倉庫：TManOxO/Omni-AIO-Hub
+// 專案倉庫：TManOxO/Omni‑AIO‑Hub
+// 本檔隨專案依 MIT License 授權，完整條件參閱專案根目錄 LICENSE
 
 // 公告類型使用次數（刪除類型前檢查）
 $typeUsage = [];
@@ -416,6 +419,7 @@ $sections = sections_load();
 該專案由 TManOxO 及 AI 建立而成
 作者 Github: @TManOxO
 專案倉庫：TManOxO/Omni-AIO-Hub
+本檔隨專案依 MIT License 授權，完整條件參閱專案根目錄 LICENSE
 -->
 <div class="edit-wrap">
   <div style="display:flex;align-items:center;justify-content:space-between;margin-bottom:16px;flex-wrap:wrap;gap:10px;">
@@ -501,6 +505,7 @@ $sections = sections_load();
 該專案由 TManOxO 及 AI 建立而成
 作者 Github: @TManOxO
 專案倉庫：TManOxO/Omni-AIO-Hub
+本檔隨專案依 MIT License 授權，完整條件參閱專案根目錄 LICENSE
 -->
   <!-- 站點文案 -->
   <form method="post" enctype="multipart/form-data">
@@ -627,6 +632,7 @@ $sections = sections_load();
 該專案由 TManOxO 及 AI 建立而成
 作者 Github: @TManOxO
 專案倉庫：TManOxO/Omni-AIO-Hub
+本檔隨專案依 MIT License 授權，完整條件參閱專案根目錄 LICENSE
 -->
       <div class="ads-verify-head">
         <div>
@@ -721,6 +727,7 @@ $sections = sections_load();
 該專案由 TManOxO 及 AI 建立而成
 作者 Github: @TManOxO
 專案倉庫：TManOxO/Omni-AIO-Hub
+本檔隨專案依 MIT License 授權，完整條件參閱專案根目錄 LICENSE
 -->
       <div class="ads-policy-note">
         <strong>版面與政策提醒：</strong>左右側欄使用靜態版面跟著頁面滾動，沒有 <code>position:fixed</code> 懸浮；螢幕小於 1200px 自動隱藏。預覽彈窗廣告只在開啟彈窗後載入。每個位置只會初始化一組廣告，AdSense 與第三方 fallback 不會重疊。
@@ -780,6 +787,7 @@ $sections = sections_load();
 該專案由 TManOxO 及 AI 建立而成
 作者 Github: @TManOxO
 專案倉庫：TManOxO/Omni-AIO-Hub
+本檔隨專案依 MIT License 授權，完整條件參閱專案根目錄 LICENSE
 -->
   <!-- 公告類型管理：折疊列表，展開後才編輯，降低版面雜亂 -->
   <div class="edit-card ios-glass" id="ann-type-manager">
@@ -1121,7 +1129,8 @@ $sections = sections_load();
 <script>
 // 該專案由 TManOxO 及 AI 建立而成
 // 作者 Github: @TManOxO
-// 專案倉庫：TManOxO/Omni-AIO-Hub
+// 專案倉庫：TManOxO/Omni‑AIO‑Hub
+// 本檔隨專案依 MIT License 授權，完整條件參閱專案根目錄 LICENSE
 // 快速套用軟件名稱：只填入欄位，不會直接儲存
 const SITE_PRESETS = {
   'Shadowrocket': { site_tag: 'Shadowrocket 專屬', install_label: 'Shadowrocket', repo_label: 'Shadowrocket 專屬倉庫', html_suffix: 'Shadowrocket 規則倉庫' },
@@ -1324,7 +1333,8 @@ setupSortable('ann-manage-list', 'ann-order-status', '.ann-drag', 'reorder_annou
 setupSortable('dock-manage-list', 'dock-order-status', '.dock-drag', 'reorder_dock_items');
 // 該專案由 TManOxO 及 AI 建立而成
 // 作者 Github: @TManOxO
-// 專案倉庫：TManOxO/Omni-AIO-Hub
+// 專案倉庫：TManOxO/Omni‑AIO‑Hub
+// 本檔隨專案依 MIT License 授權，完整條件參閱專案根目錄 LICENSE
 // AdSense 設定：publisher ID 一改，三個驗證片段即時更新；自訂模式可手動編輯
 (function () {
   const input = document.getElementById('ads-publisher') || document.querySelector('input[name="ads[publisher]"]');
@@ -1563,7 +1573,8 @@ setupSortable('dock-manage-list', 'dock-order-status', '.dock-drag', 'reorder_do
 })();
 // 該專案由 TManOxO 及 AI 建立而成
 // 作者 Github: @TManOxO
-// 專案倉庫：TManOxO/Omni-AIO-Hub
+// 專案倉庫：TManOxO/Omni‑AIO‑Hub
+// 本檔隨專案依 MIT License 授權，完整條件參閱專案根目錄 LICENSE
 /* v9：所有 POST 表單自動帶上目前分頁 id，避免同時開兩個分頁時寫錯資料
    （沒有 JS 時仍會用 Session 內的分頁，功能不受影響） */
 (function () {

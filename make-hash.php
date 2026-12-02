@@ -1,7 +1,8 @@
 <?php
 // 該專案由 TManOxO 及 AI 建立而成
 // 作者 Github: @TManOxO
-// 專案倉庫：TManOxO/Omni-AIO-Hub
+// 專案倉庫：TManOxO/Omni‑AIO‑Hub
+// 本檔隨專案依 MIT License 授權，完整條件參閱專案根目錄 LICENSE
 // make-hash.php — 產生 bcrypt 密碼雜湊並寫入 data/passhash.txt
 // 用法：瀏覽器打開 make-hash.php?pwd=你的密碼
 // 已存在時拒絕覆寫；更換密碼請先用檔案管理員刪除 data/passhash.txt 再重跑本檔。

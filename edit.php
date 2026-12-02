@@ -1,7 +1,8 @@
 <?php
 // 該專案由 TManOxO 及 AI 建立而成
 // 作者 Github: @TManOxO
-// 專案倉庫：TManOxO/Omni-AIO-Hub
+// 專案倉庫：TManOxO/Omni‑AIO‑Hub
+// 本檔隨專案依 MIT License 授權，完整條件參閱專案根目錄 LICENSE
 // edit.php — 編輯／新增規則（需登入）；含刪除規則按鈕
 require __DIR__ . '/lib/auth.php';
 require __DIR__ . '/lib/wiki-file.php';
@@ -106,7 +107,8 @@ $tplBasic = card_template_basic();
 $tplAll = card_templates();
 // 該專案由 TManOxO 及 AI 建立而成
 // 作者 Github: @TManOxO
-// 專案倉庫：TManOxO/Omni-AIO-Hub
+// 專案倉庫：TManOxO/Omni‑AIO‑Hub
+// 本檔隨專案依 MIT License 授權，完整條件參閱專案根目錄 LICENSE
 // v9.2：新增卡片時預填「卡片範本」，令每次新增都有起點；編輯既有卡片時完全不套用（不會蓋掉你的內容）
 // v9.3：預填內容改用第一個範本（DNS 防泄漏），但仍可於上方選單改用其他範本
 if (!$exists) {
@@ -160,6 +162,7 @@ if (!$exists) {
 該專案由 TManOxO 及 AI 建立而成
 作者 Github: @TManOxO
 專案倉庫：TManOxO/Omni-AIO-Hub
+本檔隨專案依 MIT License 授權，完整條件參閱專案根目錄 LICENSE
 -->
       <!-- v9.2：卡片範本快速填入（只填欄位，唔會自動儲存） -->
       <div class="tpl-bar">
@@ -283,6 +286,7 @@ if (!$exists) {
 該專案由 TManOxO 及 AI 建立而成
 作者 Github: @TManOxO
 專案倉庫：TManOxO/Omni-AIO-Hub
+本檔隨專案依 MIT License 授權，完整條件參閱專案根目錄 LICENSE
 -->
     <div class="edit-card ios-glass">
       <div class="edit-field">
@@ -353,7 +357,8 @@ mitmSelect.addEventListener('change', () => {
 })();
 // 該專案由 TManOxO 及 AI 建立而成
 // 作者 Github: @TManOxO
-// 專案倉庫：TManOxO/Omni-AIO-Hub
+// 專案倉庫：TManOxO/Omni‑AIO‑Hub
+// 本檔隨專案依 MIT License 授權，完整條件參閱專案根目錄 LICENSE
 // 標籤顏色即時預覽：文字／色碼／底色／邊框一起更新
 (function () {
   function colorWithAlpha(hex, alpha) {
@@ -405,7 +410,8 @@ mitmSelect.addEventListener('change', () => {
 <script>
 // 該專案由 TManOxO 及 AI 建立而成
 // 作者 Github: @TManOxO
-// 專案倉庫：TManOxO/Omni-AIO-Hub
+// 專案倉庫：TManOxO/Omni‑AIO‑Hub
+// 本檔隨專案依 MIT License 授權，完整條件參閱專案根目錄 LICENSE
 // v9.2：卡片範本 → 填入表單欄位（name/version/desc/mitm/hosts/body），不自動提交
 (function () {
   // v9.3：範本內容由 PHP（lib/card-templates.php）輸出，避免 JS 與 PHP 兩份內容不同步
