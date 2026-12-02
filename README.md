@@ -439,6 +439,43 @@ Font Awesome 6 由 jsDelivr CDN 載入（用於公告／Dock 自訂圖示），C
 
 - 網站根目錄（PHP、CSS）：讀取全部勾選；管理權限全部不勾。
 - `data/` 與 `data/pages/`：可讀、可寫、可刪除個別檔案；不需勾「刪除子資料夾及檔案」以外的進階寫入屬性。
+
+<details>
+  <summary>權限設定（http 使用者）</summary>
+
+- 繼承自：`<無>`
+- 類型：允許
+- 套用至：全部
+</details>
+
+<details>
+  <summary>管理：全部不勾</summary>
+
+- ☐ 變更權限
+- ☐ 取得擁有權
+</details>
+
+<details>
+  <summary>讀取：全部勾選</summary>
+
+- ✅ 周遊資料夾/執行檔案
+- ✅ 列出資料夾/讀取資料
+- ✅ 讀取屬性
+- ✅ 讀取擴充屬性
+- ✅ 讀取權限
+</details>
+
+<details>
+  <summary>寫入</summary>
+
+- ✅ 建立檔案/寫入資料
+- ✅ 建立資料夾/附加資料
+- ☐ 寫入屬性
+- ☐ 寫入擴充屬性
+- ☐ 刪除子資料夾及檔案
+- ✅ 刪除
+</details>
+
 </details>
 
 <details>
