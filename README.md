@@ -13,6 +13,7 @@ Omni-AIO-Hub 是一個仿 DokuWiki、純檔案儲存、無資料庫的 All-in-On
 
 <details>
   <summary>目錄</summary>
+
 ## 目錄
 
 - [功能](#功能)
@@ -35,6 +36,7 @@ Omni-AIO-Hub 是一個仿 DokuWiki、純檔案儲存、無資料庫的 All-in-On
 
 <details>
   <summary>功能</summary>
+
 ## 功能
 
 **核心架構**
