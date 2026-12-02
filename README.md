@@ -505,7 +505,7 @@ Copyright (c) 2026 TManOxO
 </details>
 
 <details>
-  <summary>License</summary>
+  <summary>MIT License</summary>
 
 ```
 MIT License
