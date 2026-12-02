@@ -1,5 +1,4 @@
-<details>
-  <summary>Omni-AIO-Hub</summary>
+
 # Omni-AIO-Hub
 
 Omni-AIO-Hub 是一個仿 DokuWiki、純檔案儲存、無資料庫的 All-in-One 規則倉庫，版面參考 Rule-Hub 的 iOS 18 暗色毛玻璃風格，介面為繁體中文。點擊卡片會彈出詳情模態視窗：規則條數、MITM 狀態、MITM 主機名稱、原始碼預覽與操作按鈕列。支援多個用戶端分頁（Shadowrocket、Surge、Stash、Quantumult X、Karing、v2Box、Hiddify…），每個分頁的卡片、分類、站點設定、公告與 Dock 完全獨立。
@@ -9,7 +8,7 @@ Omni-AIO-Hub 是一個仿 DokuWiki、純檔案儲存、無資料庫的 All-in-On
 ![PHP](https://img.shields.io/badge/PHP-7.4%2B-777bb4?logo=php&logoColor=white)
 ![No Database](https://img.shields.io/badge/database-none-34d399)
 ![License](https://img.shields.io/badge/license-MIT-0a84ff)
-</details>
+
 ---
 <details>
   <summary>目錄</summary>
