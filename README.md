@@ -396,7 +396,7 @@ DOMAIN-SUFFIX,example.com,Proxy
 ---
 
 <details>
-  <summary>網頁版本日誌</summary>
+  <summary>編輯日誌</summary>
 
 ## 從 v8 升級（v9 分頁）
 
