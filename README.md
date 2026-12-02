@@ -1,7 +1,7 @@
 
 # Omni-AIO-Hub
 
-Omni-AIO-Hub 是一個仿 DokuWiki、純檔案儲存、無資料庫的 All-in-One 規則倉庫，版面參考 Rule-Hub 的 iOS 18 暗色毛玻璃風格，介面為繁體中文。點擊卡片會彈出詳情模態視窗：規則條數、MITM 狀態、MITM 主機名稱、原始碼預覽與操作按鈕列。支援多個用戶端分頁（Shadowrocket、Surge、Stash、Quantumult X、Karing、v2Box、Hiddify…），每個分頁的卡片、分類、站點設定、公告與 Dock 完全獨立。
+Omni-AIO-Hub 是一個仿 DokuWiki、純檔案儲存、無資料庫的 All-in-One 規則倉庫，版面參考 Rule-Hub 的 iOS 18 暗色毛玻璃風格，介面為繁體中文。點擊卡片會彈出詳情模態視窗：規則條數、MITM 狀態、MITM 主機名稱、原始碼預覽與操作按鈕列。支援多個用戶端分頁（Shadowrocket、Stash…），每個分頁的卡片、分類、站點設定、公告與 Dock 完全獨立。
 
 > PHP 版本建議 7.4 或 8.x；不需要資料庫，也不需要 Composer、Node.js。上傳到任何支援 PHP 的空間就能用，所有資料都是 `data/` 底下的純文字檔與 JSON。
 
@@ -394,47 +394,6 @@ DOMAIN-SUFFIX,example.com,Proxy
 </details>
 
 <details>
-  <summary>部署注意事項</summary>
-
-## 部署注意事項
-
-**1. 一定要封鎖 `data/`**
-
-Apache 已由 `.htaccess` 處理。Nginx 不會讀取 `.htaccess`，請自行加入：
-
-```nginx
-location ^~ /data/ { deny all; return 403; }
-location ~* ^/(config\.php|lib/) { deny all; return 403; }
-```
-
-（`config.php`、`lib/` 直接訪問只會輸出空白，但封鎖更乾淨。）
-
-**2. 使用 HTTPS**
-
-Session Cookie 在 HTTPS 下會自動加上 `Secure`；站點圖案上傳、密碼傳輸都應該走 HTTPS。
-
-**3. GitHub 發佈：千萬不要 commit `data/`**
-
-`data/` 裡面有你的 `passhash.txt`（密碼雜湊）、`ads.json`（publisher ID）與你私人整理的規則。請在 repo 根目錄加入 `.gitignore`：
-
-```gitignore
-/data/
-/ads.txt
-.DS_Store
-```
-
-本專案已附一份 `.gitignore`，直接複製到 repo 根目錄即可。
-
-**4. 升級／覆蓋檔案**
-
-只覆蓋 `*.php`、`lib/`、`assets/`、`.htaccess`、`README.md`；**不要覆蓋 `data/`**。舊版（v8 或之前）第一次載入會自動把 `data/pages/*.txt`、`categories.json`、`settings.json` **複製**到 `data/sections_data/shadowrocket/`，原檔保留、不會弄丟卡片，完成後寫入 `data/.sections-migrated` 防止重跑。
-
-**5. 第三方資源**
-
-Font Awesome 6 由 jsDelivr CDN 載入（用於公告／Dock 自訂圖示），CDN 掛掉圖示會空白，但功能不受影響。如果不想依賴 CDN，把 CSS 下載到 `assets/` 再改 `<link>`。
-</details>
-
-<details>
   <summary>網頁版本日誌</summary>
 
 ## 從 v8 升級（v9 分頁）
@@ -476,6 +435,47 @@ Font Awesome 6 由 jsDelivr CDN 載入（用於公告／Dock 自訂圖示），C
 </details>
 
 ---
+<details>
+  <summary>部署注意事項</summary>
+
+## 部署注意事項
+
+**1. 一定要封鎖 `data/`**
+
+Apache 已由 `.htaccess` 處理。Nginx 不會讀取 `.htaccess`，請自行加入：
+
+```nginx
+location ^~ /data/ { deny all; return 403; }
+location ~* ^/(config\.php|lib/) { deny all; return 403; }
+```
+
+（`config.php`、`lib/` 直接訪問只會輸出空白，但封鎖更乾淨。）
+
+**2. 使用 HTTPS**
+
+Session Cookie 在 HTTPS 下會自動加上 `Secure`；站點圖案上傳、密碼傳輸都應該走 HTTPS。
+
+**3. GitHub 發佈：千萬不要 commit `data/`**
+
+`data/` 裡面有你的 `passhash.txt`（密碼雜湊）、`ads.json`（publisher ID）與你私人整理的規則。請在 repo 根目錄加入 `.gitignore`：
+
+```gitignore
+/data/
+/ads.txt
+.DS_Store
+```
+
+本專案已附一份 `.gitignore`，直接複製到 repo 根目錄即可。
+
+**4. 升級／覆蓋檔案**
+
+只覆蓋 `*.php`、`lib/`、`assets/`、`.htaccess`、`README.md`；**不要覆蓋 `data/`**。舊版（v8 或之前）第一次載入會自動把 `data/pages/*.txt`、`categories.json`、`settings.json` **複製**到 `data/sections_data/shadowrocket/`，原檔保留、不會弄丟卡片，完成後寫入 `data/.sections-migrated` 防止重跑。
+
+**5. 第三方資源**
+
+Font Awesome 6 由 jsDelivr CDN 載入（用於公告／Dock 自訂圖示），CDN 掛掉圖示會空白，但功能不受影響。如果不想依賴 CDN，把 CSS 下載到 `assets/` 再改 `<link>`。
+</details>
+
 <details>
   <summary>注意事項</summary>
 
