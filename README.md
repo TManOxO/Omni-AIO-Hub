@@ -449,15 +449,21 @@ Font Awesome 6 由 jsDelivr CDN 載入（用於公告／Dock 自訂圖示），C
 ---
 <details>
   <summary>授權</summary>
+  
+```
 本專案採用 MIT License，詳細條款見 [`LICENSE`](LICENSE)。
 
 Copyright (c) 2026 TManOxO
 
 在 MIT 授權下，你可以自由使用、複製、修改、合併、發佈、再授權及販售本專案的程式碼，也可以用在商業用途；唯一的義務是保留原始的著作權聲明與授權聲明。本軟體按「現狀」提供，不附任何明示或默示的擔保。
+```
+
 </details>
 
 <details>
   <summary>License</summary>
+
+```
 MIT License
 
 Copyright (c) 2026 TManOxO
@@ -479,6 +485,8 @@ AUTHORS OR COPYRIGHT HOLDERS BE LIABLE FOR ANY CLAIM, DAMAGES OR OTHER
 LIABILITY, WHETHER IN AN ACTION OF CONTRACT, TORT OR OTHERWISE, ARISING FROM,
 OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE
 SOFTWARE.
+```
+
 </details>
 
 > （注：部分內容由 AI 生成）
