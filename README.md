@@ -28,7 +28,8 @@ Omni-AIO-Hub 是一個仿 DokuWiki、純檔案儲存、無資料庫的 All-in-On
 </details>
 
 <details>
-  <summary style="font-size: 24px; font-weight: bold;">功能</summary>
+  <summary style="font-size: 32px; font-weight: bold;">功能</summary>
+
 ### 核心架構
 
 - 無資料庫：每條規則是 `data/sections_data/<分頁>/pages/*.txt` 純文字檔（舊版為 `data/pages/*.txt`，升級時會自動複製），metadata 用 `@鍵: 值` 開頭，`---` 之後為規則本體。
