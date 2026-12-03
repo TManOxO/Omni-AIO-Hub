@@ -72,10 +72,6 @@
     pushAd();
     return ins;
   }
-// 該專案由 TManOxO 及 AI 建立而成
-// 作者 Github: @TManOxO
-// 專案倉庫：TManOxO/Omni‑AIO‑Hub
-// 本檔隨專案依 MIT License 授權，完整條件參閱專案根目錄 LICENSE
 
   // 模式③：AdSense 優先；若 unfilled 或長時間沒有 filled 狀態，才顯示第三方 fallback。
   function watchAdsenseFallback(unit, ins) {
@@ -169,10 +165,6 @@
     }
     units.forEach(observe);
   }
-// 該專案由 TManOxO 及 AI 建立而成
-// 作者 Github: @TManOxO
-// 專案倉庫：TManOxO/Omni‑AIO‑Hub
-// 本檔隨專案依 MIT License 授權，完整條件參閱專案根目錄 LICENSE
 
   // index.php 的 openModal() 會發出這個事件；只有此時才載入 modal 內的廣告。
   document.addEventListener('sr:modal-open', function (event) {

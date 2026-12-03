@@ -8,7 +8,9 @@
 require __DIR__ . '/lib/auth.php';
 require __DIR__ . '/lib/site-settings.php';
 require_once __DIR__ . '/lib/markdown.php'; // v9.4：首頁分頁文案（基本 Markdown）預覽
+require_once __DIR__ . '/lib/picker-settings.php'; // v9.6：首頁分頁畫面的獨立設定（data/picker.json）
 require __DIR__ . '/lib/presets.php';
+require __DIR__ . '/lib/wiki-file.php'; // v9.10：分頁下拉要數各分頁卡片數
 require __DIR__ . '/lib/ads.php';
 require_once __DIR__ . '/lib/sections.php';
 auth_require_login();
@@ -129,10 +131,7 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
                 }
             }
         }
-// 該專案由 TManOxO 及 AI 建立而成
-// 作者 Github: @TManOxO
-// 專案倉庫：TManOxO/Omni‑AIO‑Hub
-// 本檔隨專案依 MIT License 授權，完整條件參閱專案根目錄 LICENSE
+
         if (trim($values['site_name'] ?? '') === '') {
             $_SESSION['settings_flash'] = '站點名稱不可為空。';
         } elseif (site_settings_save($values)) {
@@ -317,6 +316,108 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
             ];
             $_SESSION['settings_flash'] = site_dock_items_save($items) ? '已更新 Dock 項目。' : '儲存失敗，請確認 data/ 目錄具備寫入權限。';
         }
+    } elseif ($action === 'save_picker_labels') {
+        // v9.6：首頁分頁畫面專屬文案（與任何軟件分頁完全獨立）
+        $values = [];
+        foreach (['site_name', 'site_subtitle', 'site_tag', 'site_icon', 'picker_md', 'picker_eyebrow', 'picker_icon', 'footer_note'] as $k) {
+            if (isset($_POST[$k])) $values[$k] = (string)$_POST[$k];
+        }
+        if (trim((string)($values['site_name'] ?? '')) === '') {
+            $_SESSION['settings_flash'] = '首頁分頁畫面的站點名稱不可為空。';
+        } else {
+            $_SESSION['settings_flash'] = picker_settings_save_labels($values) ? '已儲存首頁分頁畫面設定。' : '儲存失敗，請確認 data/ 目錄具備寫入權限。';
+        }
+        header('Location: settings.php#picker-panel');
+        exit;
+    } elseif ($action === 'save_picker_ann') {
+        $index = (int)($_POST['index'] ?? -1);
+        $list = picker_settings_load()['announcements'];
+        $text = trim((string)($_POST['text'] ?? ''));
+        $type = preg_replace('/[^a-z0-9_\-]/', '', strtolower((string)($_POST['type'] ?? 'notice')));
+        if (!isset($list[$index])) {
+            $_SESSION['settings_flash'] = '找不到要修改的公告（首頁分頁畫面）。';
+        } elseif ($text === '') {
+            $_SESSION['settings_flash'] = '公告內容不可為空。';
+        } else {
+            $list[$index] = ['type' => $type, 'title' => trim((string)($_POST['title'] ?? '')), 'text' => $text];
+            $_SESSION['settings_flash'] = picker_announcements_save($list) ? '已更新首頁分頁畫面公告。' : '儲存失敗，請確認 data/ 目錄具備寫入權限。';
+        }
+        header('Location: settings.php#picker-panel');
+        exit;
+    } elseif ($action === 'add_picker_ann') {
+        $list = picker_settings_load()['announcements'];
+        $text = trim((string)($_POST['text'] ?? ''));
+        if ($text === '') {
+            $_SESSION['settings_flash'] = '公告內容不可為空。';
+        } else {
+            $list[] = [
+                'type'  => preg_replace('/[^a-z0-9_\-]/', '', strtolower((string)($_POST['type'] ?? 'notice'))),
+                'title' => trim((string)($_POST['title'] ?? '')),
+                'text'  => $text,
+            ];
+            $_SESSION['settings_flash'] = picker_announcements_save($list) ? '已新增首頁分頁畫面公告。' : '儲存失敗，請確認 data/ 目錄具備寫入權限。';
+        }
+        header('Location: settings.php#picker-panel');
+        exit;
+    } elseif ($action === 'delete_picker_ann') {
+        $index = (int)($_POST['index'] ?? -1);
+        $list = picker_settings_load()['announcements'];
+        if (isset($list[$index])) {
+            array_splice($list, $index, 1);
+            $_SESSION['settings_flash'] = picker_announcements_save($list) ? '已刪除首頁分頁畫面公告。' : '儲存失敗，請確認 data/ 目錄具備寫入權限。';
+        } else {
+            $_SESSION['settings_flash'] = '找不到要刪除的公告。';
+        }
+        header('Location: settings.php#picker-panel');
+        exit;
+    } elseif ($action === 'save_picker_dock') {
+        $index = (int)($_POST['index'] ?? -1);
+        $items = picker_settings_load()['dock_items'];
+        $label = trim((string)($_POST['label'] ?? ''));
+        if (!isset($items[$index])) {
+            $_SESSION['settings_flash'] = '找不到要修改的 Dock 項目（首頁分頁畫面）。';
+        } elseif ($label === '') {
+            $_SESSION['settings_flash'] = 'Dock 項目名稱不可為空。';
+        } else {
+            $items[$index] = [
+                'icon'       => trim((string)($_POST['icon'] ?? '')),
+                'label'      => $label,
+                'action'     => (string)($_POST['dock_action'] ?? 'link'),
+                'href'       => trim((string)($_POST['href'] ?? '')),
+                'admin_only' => !empty($_POST['admin_only']),
+            ];
+            $_SESSION['settings_flash'] = picker_dock_save($items) ? '已更新首頁分頁畫面 Dock。' : '儲存失敗，請確認 data/ 目錄具備寫入權限。';
+        }
+        header('Location: settings.php#picker-panel');
+        exit;
+    } elseif ($action === 'add_picker_dock') {
+        $items = picker_settings_load()['dock_items'];
+        $label = trim((string)($_POST['label'] ?? ''));
+        if ($label === '') {
+            $_SESSION['settings_flash'] = 'Dock 項目名稱不可為空。';
+        } else {
+            $items[] = [
+                'icon'       => trim((string)($_POST['icon'] ?? '')),
+                'label'      => $label,
+                'action'     => (string)($_POST['dock_action'] ?? 'link'),
+                'href'       => trim((string)($_POST['href'] ?? '')),
+                'admin_only' => !empty($_POST['admin_only']),
+            ];
+            $_SESSION['settings_flash'] = picker_dock_save($items) ? '已新增首頁分頁畫面 Dock 項目。' : '儲存失敗，請確認 data/ 目錄具備寫入權限。';
+        }
+        header('Location: settings.php#picker-panel');
+        exit;
+    } elseif ($action === 'delete_picker_dock') {
+        $index = (int)($_POST['index'] ?? -1);
+        $items = picker_settings_load()['dock_items'];
+        if (isset($items[$index])) {
+            array_splice($items, $index, 1);
+            $_SESSION['settings_flash'] = picker_dock_save($items) ? '已刪除首頁分頁畫面 Dock 項目。' : '儲存失敗，請確認 data/ 目錄具備寫入權限。';
+        } else {
+            $_SESSION['settings_flash'] = '找不到要刪除的 Dock 項目。';
+        }
+        header('Location: settings.php#picker-panel');
+        exit;
     } elseif ($action === 'save_ads') {
         $input = $_POST['ads'] ?? [];
         $publisher = trim((string)($input['publisher'] ?? ''));
@@ -370,15 +471,18 @@ $site = site_settings_load();
 $announcements = $site['announcements'];
 $announcementTypes = $site['announcement_types'];
 $dockItems = $site['dock_items'];
+
+// v9.6：首頁分頁畫面（data/picker.json）獨立設定
+$pickerSite = picker_settings_load();
+$pickerAnn = $pickerSite['announcements'];
+$pickerTypes = $pickerSite['announcement_types'];
+$pickerDock = $pickerSite['dock_items'];
+
 $ads = ads_load();
 $adPositions = ads_positions();
 $adModes = ads_modes();
 $flash = $_SESSION['settings_flash'] ?? '';
 unset($_SESSION['settings_flash']);
-// 該專案由 TManOxO 及 AI 建立而成
-// 作者 Github: @TManOxO
-// 專案倉庫：TManOxO/Omni‑AIO‑Hub
-// 本檔隨專案依 MIT License 授權，完整條件參閱專案根目錄 LICENSE
 
 // 公告類型使用次數（刪除類型前檢查）
 $typeUsage = [];
@@ -408,27 +512,29 @@ $sections = sections_load();
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1.0">
 <title>站點設定 · <?= e($site['site_name']) ?></title>
-<link rel="stylesheet" href="assets/style.css">
+<link rel="stylesheet" href="assets/style.css?v=11.4">
 <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/@fortawesome/fontawesome-free@6.5.2/css/all.min.css">
 <?= ads_head() ?>
 </head>
 <body>
-<div class="ambient-mesh"><div class="aurora-orb orb-1"></div><div class="aurora-orb orb-2"></div><div class="aurora-orb orb-3"></div></div>
-<div class="cyber-grid"></div>
 <!--
 該專案由 TManOxO 及 AI 建立而成
 作者 Github: @TManOxO
-專案倉庫：TManOxO/Omni-AIO-Hub
+專案倉庫：TManOxO/Omni‑AIO‑Hub
 本檔隨專案依 MIT License 授權，完整條件參閱專案根目錄 LICENSE
 -->
+
+<div class="ambient-mesh"><div class="aurora-orb orb-1"></div><div class="aurora-orb orb-2"></div><div class="aurora-orb orb-3"></div></div>
+<div class="cyber-grid"></div>
+
 <div class="edit-wrap">
   <div style="display:flex;align-items:center;justify-content:space-between;margin-bottom:16px;flex-wrap:wrap;gap:10px;">
     <h1 style="margin:0;font-size:20px;">站點設定</h1>
     <div style="display:flex;gap:8px;flex-wrap:wrap;align-items:center;">
       <span class="section-badge" style="--sec-color:<?= e($section['color']) ?>;">目前分頁：<?= e($section['label']) ?></span>
-      <a class="btn-ghost ios-btn" href="index.php?pick=1">⇄ 切換分頁</a>
-      <a class="btn-ghost ios-btn" href="index.php?section=<?= e($section['id']) ?>">← 返回首頁</a>
-      <a class="btn-ghost ios-btn" href="category-manage.php">🏷 分類管理</a>
+      <!-- v10.4：分類管理 → 切換分頁下拉（返回上一頁／返回首頁收在選單內）→ 登出固定最右 -->
+      <a class="btn-ghost ios-btn" href="category-manage.php?section=<?= e($section['id']) ?>">🏷 分類管理</a>
+      <?= section_switch_menu($section) ?>
       <a class="btn-ghost ios-btn" href="logout.php">登出</a>
     </div>
   </div>
@@ -501,12 +607,7 @@ $sections = sections_load();
     </form>
     <p class="muted" style="font-size:12px;margin:10px 0 0;">分頁資料存於 <code>data/sections.json</code>；每個分頁的卡片、分類、站點設定分別放在 <code>data/sections_data/&lt;分頁&gt;/</code>，互不影響。</p>
   </div>
-<!--
-該專案由 TManOxO 及 AI 建立而成
-作者 Github: @TManOxO
-專案倉庫：TManOxO/Omni-AIO-Hub
-本檔隨專案依 MIT License 授權，完整條件參閱專案根目錄 LICENSE
--->
+
   <!-- 站點文案 -->
   <form method="post" enctype="multipart/form-data">
     <input type="hidden" name="action" value="save_labels">
@@ -592,6 +693,26 @@ $sections = sections_load();
           <p class="muted" style="font-size:12px;margin:8px 0 0;">留空會用預設文案；內容會直接顯示在首頁分頁選擇畫面的標題位置。</p>
         </div>
 
+        <!-- v9.7：頁尾說明文字可自訂（支援基本 Markdown） -->
+        <div class="edit-field" style="grid-column:1/-1;">
+          <label>頁尾說明文字（支援基本 Markdown，例：規則僅供學習與個人使用；本站採純檔案儲存，無資料庫）</label>
+          <textarea name="footer_note" rows="2" spellcheck="false"><?= e($site['footer_note']) ?></textarea>
+        </div>
+
+        <!-- v11.4：後台「⇄ 切換分頁」下拉的三條固定連結文字可自訂（返回上一頁的（分頁 id）由系統自動加） -->
+        <div class="edit-field" style="grid-column:1/-1;">
+          <label>切換分頁下拉：返回上一頁文字（後面會自動加「（分頁 id）」，括號內容由系統產生、不可改）</label>
+          <input name="switch_prev_label" value="<?= e($site['switch_prev_label']) ?>" placeholder="← 返回上一頁">
+        </div>
+        <div class="edit-field">
+          <label>切換分頁下拉：返回首頁文字</label>
+          <input name="switch_home_label" value="<?= e($site['switch_home_label']) ?>" placeholder="← 返回首頁（選擇分頁）">
+        </div>
+        <div class="edit-field">
+          <label>切換分頁下拉：重新選擇分頁文字</label>
+          <input name="switch_repick_label" value="<?= e($site['switch_repick_label']) ?>" placeholder="⇄ 重新選擇分頁…">
+        </div>
+
       </div>
       <p class="muted" style="font-size:12px;margin:10px 0 0;">卡片類型標籤與 MITM 標籤已移到「編輯 卡片」逐張設定，可各自選擇顏色。</p>
       <div class="edit-actions">
@@ -600,6 +721,217 @@ $sections = sections_load();
       <p class="muted" style="font-size:12px;margin:10px 0 0;">文案儲存在 <code>data/settings.json</code>；刪除該檔即可回到 <code>config.php</code> 的預設值。</p>
     </div>
   </form>
+
+  <!-- v9.6：首頁分頁選擇畫面（data/picker.json）獨立設定：站名、文案、公告、Dock 都唔跟任何軟件分頁 -->
+  <div class="edit-card ios-glass" id="picker-panel">
+    <div class="settings-card-head">
+      <div>
+        <span class="settings-card-title">首頁分頁選擇畫面（獨立設定）</span>
+        <p class="settings-help">訪客未揀軟件前見到的畫面；站名、公告、Dock 全部獨立儲存於 <code>data/picker.json</code>，改呢度唔會影響任何分頁，反之亦然。</p>
+      </div>
+    </div>
+
+    <form method="post">
+      <input type="hidden" name="action" value="save_picker_labels">
+      <div class="edit-grid">
+        <div class="edit-field">
+          <label>站點名稱（首頁分頁畫面）</label>
+          <input name="site_name" value="<?= e($pickerSite['site_name']) ?>" required>
+        </div>
+        <div class="edit-field">
+          <label>副標題</label>
+          <input name="site_subtitle" value="<?= e($pickerSite['site_subtitle']) ?>">
+        </div>
+        <div class="edit-field">
+          <label>頁面標籤（右上 pill）</label>
+          <input name="site_tag" value="<?= e($pickerSite['site_tag']) ?>">
+        </div>
+        <div class="edit-field">
+          <label>站點圖案 URL（留空用 🛡️）</label>
+          <input name="site_icon" value="<?= e($pickerSite['site_icon']) ?>" placeholder="https://example.com/logo.png">
+        </div>
+        <div class="edit-field">
+          <label>小標籤文字（例：第一步 · 選擇你的軟件）</label>
+          <input name="picker_eyebrow" value="<?= e($pickerSite['picker_eyebrow']) ?>" placeholder="第一步 · 選擇你的軟件">
+        </div>
+        <div class="edit-field">
+          <label>小標籤圖示（emoji 或 Font Awesome class）</label>
+          <input name="picker_icon" value="<?= e($pickerSite['picker_icon']) ?>" placeholder="🧩 或 fa-solid fa-layer-group">
+        </div>
+        <div class="edit-field" style="grid-column:1/-1;">
+          <label>標題文案（基本 Markdown：<code>#</code> 標題、<code>-</code> 清單、<code>**粗體**</code>、<code>`code`</code>、<code>[文字](網址)</code>）</label>
+          <textarea name="picker_md" rows="5" spellcheck="false"><?= e($pickerSite['picker_md']) ?></textarea>
+          <div class="md-preview">
+            <span class="md-preview-label">預覽</span>
+            <div class="picker-md"><?= md_basic_render($pickerSite['picker_md']) ?></div>
+          </div>
+        </div>
+        <div class="edit-field" style="grid-column:1/-1;">
+          <label>首頁分頁畫面頁尾說明（支援基本 Markdown）</label>
+          <textarea name="footer_note" rows="2" spellcheck="false"><?= e($pickerSite['footer_note']) ?></textarea>
+        </div>
+      </div>
+      <div class="edit-actions"><button type="submit" class="btn-primary ios-btn">💾 儲存首頁分頁畫面設定</button></div>
+    </form>
+
+    <!-- 首頁分頁畫面公告（獨立） -->
+    <div class="settings-card-head" style="margin-top:18px;">
+      <div>
+        <span class="settings-card-title">首頁分頁畫面公告</span>
+        <p class="settings-help">共 <?= count($pickerAnn) ?> 則，只會出現在分頁選擇畫面；內容支援基本 Markdown（可換行）。</p>
+      </div>
+    </div>
+    <?php if (empty($pickerAnn)): ?><p class="settings-empty">目前沒有公告。</p><?php endif; ?>
+    <?php foreach ($pickerAnn as $pi => $pa): ?>
+      <details class="ann-edit-item">
+        <summary class="ann-summary">
+          <span class="ann-order-no"><?= $pi + 1 ?></span>
+          <span class="ann-snippet"><?= e(settings_excerpt(($pa['title'] !== '' ? $pa['title'] . ' · ' : '') . $pa['text'])) ?></span>
+          <span class="ann-edit-cue">編輯 <span class="fold-chevron">▾</span></span>
+        </summary>
+        <div class="ann-body">
+          <form method="post">
+            <input type="hidden" name="action" value="save_picker_ann">
+            <input type="hidden" name="index" value="<?= $pi ?>">
+            <div class="edit-grid">
+              <div class="edit-field">
+                <label>公告類型</label>
+                <select name="type">
+                  <?php foreach ($pickerTypes as $pt): ?>
+                    <option value="<?= e($pt['id']) ?>" <?= ($pa['type'] ?? 'notice') === $pt['id'] ? 'selected' : '' ?>><?= e($pt['label']) ?></option>
+                  <?php endforeach; ?>
+                </select>
+              </div>
+              <div class="edit-field">
+                <label>標題（可留空）</label>
+                <input name="title" value="<?= e($pa['title']) ?>">
+              </div>
+            </div>
+            <div class="edit-field" style="margin-top:12px;">
+              <label>公告內容（可換行，支援基本 Markdown）</label>
+              <textarea name="text" rows="3" required><?= e($pa['text']) ?></textarea>
+            </div>
+            <div class="edit-actions compact-actions"><button type="submit" class="btn-primary ios-btn">💾 儲存此公告</button></div>
+          </form>
+          <div class="ann-delete-row">
+            <form method="post" onsubmit="return confirm('確定刪除此公告？');">
+              <input type="hidden" name="action" value="delete_picker_ann">
+              <input type="hidden" name="index" value="<?= $pi ?>">
+              <button type="submit" class="btn-danger ios-btn">🗑 刪除此公告</button>
+            </form>
+          </div>
+        </div>
+      </details>
+    <?php endforeach; ?>
+    <details class="ann-add-fold">
+      <summary><span class="type-add-plus">＋</span>新增首頁分頁畫面公告</summary>
+      <div class="ann-body">
+        <form method="post">
+          <input type="hidden" name="action" value="add_picker_ann">
+          <div class="edit-grid">
+            <div class="edit-field">
+              <label>公告類型</label>
+              <select name="type">
+                <?php foreach ($pickerTypes as $pt): ?><option value="<?= e($pt['id']) ?>"><?= e($pt['label']) ?></option><?php endforeach; ?>
+              </select>
+            </div>
+            <div class="edit-field">
+              <label>標題（可留空）</label>
+              <input name="title">
+            </div>
+          </div>
+          <div class="edit-field" style="margin-top:12px;">
+            <label>公告內容（可換行，支援基本 Markdown）</label>
+            <textarea name="text" rows="3" required></textarea>
+          </div>
+          <div class="edit-actions compact-actions"><button type="submit" class="btn-primary ios-btn">＋ 新增</button></div>
+        </form>
+      </div>
+    </details>
+
+    <!-- 首頁分頁畫面 Dock（獨立） -->
+    <div class="settings-card-head" style="margin-top:18px;">
+      <div>
+        <span class="settings-card-title">首頁分頁畫面 Dock</span>
+        <p class="settings-help">共 <?= count($pickerDock) ?> 個項目，只會出現在分頁選擇畫面底部；圖示可填 emoji 或 Font Awesome class。</p>
+      </div>
+    </div>
+    <?php if (empty($pickerDock)): ?><p class="settings-empty">目前沒有 Dock 項目。</p><?php endif; ?>
+    <?php foreach ($pickerDock as $di => $d): ?>
+      <details class="dock-edit-item">
+        <summary class="dock-summary">
+          <span class="ann-order-no"><?= $di + 1 ?></span>
+          <span class="dock-summary-icon"><?= site_icon_html((string)$d['icon']) ?></span>
+          <span class="dock-summary-label"><?= e($d['label']) ?></span>
+          <span class="dock-summary-meta"><?= e($dockActionLabels[$d['action']] ?? $d['action']) ?><?= !empty($d['admin_only']) ? ' · <span class="admin-pill">僅管理員</span>' : '' ?></span>
+          <span class="fold-chevron">▾</span>
+        </summary>
+        <div class="dock-body">
+          <form method="post">
+            <input type="hidden" name="action" value="save_picker_dock">
+            <input type="hidden" name="index" value="<?= $di ?>">
+            <div class="edit-grid">
+              <div class="edit-field">
+                <label>圖示（emoji 或 fa class）</label>
+                <input name="icon" value="<?= e($d['icon']) ?>" placeholder="🏠 或 fa-solid fa-house">
+              </div>
+              <div class="edit-field">
+                <label>名稱</label>
+                <input name="label" value="<?= e($d['label']) ?>" required>
+              </div>
+              <div class="edit-field">
+                <label>動作</label>
+                <select name="dock_action">
+                  <option value="home" <?= $d['action'] === 'home' ? 'selected' : '' ?>>回到全部規則</option>
+                  <option value="search" <?= $d['action'] === 'search' ? 'selected' : '' ?>>聚焦搜尋</option>
+                  <option value="link" <?= $d['action'] === 'link' ? 'selected' : '' ?>>開啟連結</option>
+                </select>
+              </div>
+              <div class="edit-field">
+                <label>連結（動作選「開啟連結」時使用）</label>
+                <input name="href" value="<?= e($d['href']) ?>" placeholder="index.php?section=shadowrocket">
+              </div>
+            </div>
+            <div class="edit-field" style="margin-top:10px;">
+              <label class="checkline"><input type="checkbox" name="admin_only" value="1" <?= !empty($d['admin_only']) ? 'checked' : '' ?>> <span>僅管理員可見</span></label>
+            </div>
+            <div class="edit-actions compact-actions"><button type="submit" class="btn-primary ios-btn">💾 儲存此項目</button></div>
+          </form>
+          <div class="ann-delete-row">
+            <form method="post" onsubmit="return confirm('確定刪除此 Dock 項目？');">
+              <input type="hidden" name="action" value="delete_picker_dock">
+              <input type="hidden" name="index" value="<?= $di ?>">
+              <button type="submit" class="btn-danger ios-btn">🗑 刪除此項目</button>
+            </form>
+          </div>
+        </div>
+      </details>
+    <?php endforeach; ?>
+    <details class="dock-add-fold">
+      <summary><span class="type-add-plus">＋</span>新增首頁分頁畫面 Dock 項目</summary>
+      <div class="dock-body">
+        <form method="post">
+          <input type="hidden" name="action" value="add_picker_dock">
+          <div class="edit-grid">
+            <div class="edit-field"><label>圖示（emoji 或 fa class）</label><input name="icon" placeholder="🏠 或 fa-solid fa-house"></div>
+            <div class="edit-field"><label>名稱</label><input name="label" required></div>
+            <div class="edit-field">
+              <label>動作</label>
+              <select name="dock_action">
+                <option value="link">開啟連結</option>
+                <option value="home">回到全部規則</option>
+                <option value="search">聚焦搜尋</option>
+              </select>
+            </div>
+            <div class="edit-field"><label>連結</label><input name="href" placeholder="index.php?section=shadowrocket"></div>
+          </div>
+          <div class="edit-field" style="margin-top:10px;">
+            <label class="checkline"><input type="checkbox" name="admin_only" value="1"> <span>僅管理員可見</span></label>
+          </div>
+          <div class="edit-actions compact-actions"><button type="submit" class="btn-primary ios-btn">＋ 新增</button></div>
+        </form>
+      </details>
+  </div>
 
   <!-- AdSense／第三方廣告設定（v8） -->
   <form method="post">
@@ -628,12 +960,7 @@ $sections = sections_load();
           <p class="muted" style="font-size:12px;margin:8px 0 0;">若使用手動 slot 廣告，建議關閉 Auto-ads，避免廣告密度過高；Auto-ads 仍需在 AdSense 後台啟用。</p>
         </div>
       </div>
-<!--
-該專案由 TManOxO 及 AI 建立而成
-作者 Github: @TManOxO
-專案倉庫：TManOxO/Omni-AIO-Hub
-本檔隨專案依 MIT License 授權，完整條件參閱專案根目錄 LICENSE
--->
+
       <div class="ads-verify-head">
         <div>
           <span class="ads-verify-title">站點驗證方式（三選一）</span>
@@ -723,12 +1050,7 @@ $sections = sections_load();
         </details>
         <?php endforeach; ?>
       </div>
-<!--
-該專案由 TManOxO 及 AI 建立而成
-作者 Github: @TManOxO
-專案倉庫：TManOxO/Omni-AIO-Hub
-本檔隨專案依 MIT License 授權，完整條件參閱專案根目錄 LICENSE
--->
+
       <div class="ads-policy-note">
         <strong>版面與政策提醒：</strong>左右側欄使用靜態版面跟著頁面滾動，沒有 <code>position:fixed</code> 懸浮；螢幕小於 1200px 自動隱藏。預覽彈窗廣告只在開啟彈窗後載入。每個位置只會初始化一組廣告，AdSense 與第三方 fallback 不會重疊。
       </div>
@@ -783,17 +1105,13 @@ $sections = sections_load();
       <p class="muted" style="font-size:12px;margin:10px 0 0;">設定存於 <code>data/ads.json</code>；AdSense 審批與實際填充由 Google 決定，本設定只負責版位與載入邏輯，不保證審批或收益。</p>
     </div>
   </form>
-<!--
-該專案由 TManOxO 及 AI 建立而成
-作者 Github: @TManOxO
-專案倉庫：TManOxO/Omni-AIO-Hub
-本檔隨專案依 MIT License 授權，完整條件參閱專案根目錄 LICENSE
--->
+
   <!-- 公告類型管理：折疊列表，展開後才編輯，降低版面雜亂 -->
   <div class="edit-card ios-glass" id="ann-type-manager">
     <div class="settings-card-head">
       <div>
         <span class="settings-card-title">公告類型管理</span>
+        <span class="settings-help" style="font-size:11.5px;margin-left:8px;">全站統一：新增／修改後，選擇分頁畫面同所有分頁即時同步</span>
         <p class="settings-help">可新增、修改、刪除；自訂類型可用 Font Awesome 圖示與顏色，摺疊後只顯示摘要。</p>
       </div>
       <div class="settings-head-actions">
@@ -969,7 +1287,7 @@ $sections = sections_load();
               </div>
             </div>
             <div class="edit-field" style="margin-top:12px;">
-              <label>公告內容（可換行）</label>
+              <label>公告內容（可換行，支援基本 Markdown）</label>
               <textarea name="text" rows="3" required><?= e($a['text'] ?? '') ?></textarea>
             </div>
             <div class="edit-actions compact-actions">
@@ -1007,7 +1325,7 @@ $sections = sections_load();
             </div>
           </div>
           <div class="edit-field" style="margin-top:12px;">
-            <label>公告內容（可換行）</label>
+            <label>公告內容（可換行，支援基本 Markdown）</label>
             <textarea name="text" rows="3" placeholder="輸入要顯示在首頁的公告內容…" required></textarea>
           </div>
           <div class="edit-actions compact-actions">
@@ -1126,11 +1444,15 @@ $sections = sections_load();
   </div>
 </div>
 
+<script src="assets/ui-common.js"></script>
+<!--
+該專案由 TManOxO 及 AI 建立而成
+作者 Github: @TManOxO
+專案倉庫：TManOxO/Omni‑AIO‑Hub
+本檔隨專案依 MIT License 授權，完整條件參閱專案根目錄 LICENSE
+-->
+
 <script>
-// 該專案由 TManOxO 及 AI 建立而成
-// 作者 Github: @TManOxO
-// 專案倉庫：TManOxO/Omni‑AIO‑Hub
-// 本檔隨專案依 MIT License 授權，完整條件參閱專案根目錄 LICENSE
 // 快速套用軟件名稱：只填入欄位，不會直接儲存
 const SITE_PRESETS = {
   'Shadowrocket': { site_tag: 'Shadowrocket 專屬', install_label: 'Shadowrocket', repo_label: 'Shadowrocket 專屬倉庫', html_suffix: 'Shadowrocket 規則倉庫' },
@@ -1255,13 +1577,17 @@ function setupSortable(listId, statusId, handleSelector, action) {
       body: new URLSearchParams({ action: action, order: JSON.stringify(order) })
     }).then(r => r.json()).then(res => {
       if (res && res.ok) {
-        if (status) status.textContent = '排序已儲存，重新整理中…';
-        setTimeout(() => location.reload(), 300);
-      } else if (status) {
-        status.textContent = '排序儲存失敗';
+        // v9.8：直接更新 data-index，唔再重新整理頁面（公告／Dock 展開狀態都保留）
+        rows().forEach((el, i) => { el.dataset.index = String(i); });
+        if (status) status.textContent = '已保存';
+        if (window.srhToast) window.srhToast('已保存');
+      } else {
+        if (status) status.textContent = '排序儲存失敗';
+        if (window.srhToast) window.srhToast('儲存失敗', false);
       }
     }).catch(() => {
       if (status) status.textContent = '排序儲存失敗，請重新整理後再試';
+      if (window.srhToast) window.srhToast('儲存失敗', false);
     });
   }
 
@@ -1331,10 +1657,7 @@ function setupSortable(listId, statusId, handleSelector, action) {
 
 setupSortable('ann-manage-list', 'ann-order-status', '.ann-drag', 'reorder_announcements');
 setupSortable('dock-manage-list', 'dock-order-status', '.dock-drag', 'reorder_dock_items');
-// 該專案由 TManOxO 及 AI 建立而成
-// 作者 Github: @TManOxO
-// 專案倉庫：TManOxO/Omni‑AIO‑Hub
-// 本檔隨專案依 MIT License 授權，完整條件參閱專案根目錄 LICENSE
+
 // AdSense 設定：publisher ID 一改，三個驗證片段即時更新；自訂模式可手動編輯
 (function () {
   const input = document.getElementById('ads-publisher') || document.querySelector('input[name="ads[publisher]"]');
@@ -1519,8 +1842,10 @@ setupSortable('dock-manage-list', 'dock-order-status', '.dock-drag', 'reorder_do
       body: new URLSearchParams({ action: 'reorder_sections', order: JSON.stringify(order) })
     }).then(r => r.json()).then(res => {
       if (status) status.textContent = (res && res.ok) ? '分頁順序已儲存' : '排序儲存失敗';
+      if (window.srhToast) window.srhToast((res && res.ok) ? '已保存' : '儲存失敗', !!(res && res.ok));
     }).catch(() => {
       if (status) status.textContent = '排序儲存失敗，請重新整理後再試';
+      if (window.srhToast) window.srhToast('儲存失敗', false);
     });
   }
 
@@ -1571,10 +1896,7 @@ setupSortable('dock-manage-list', 'dock-order-status', '.dock-drag', 'reorder_do
 
   window.addEventListener('pointerup', endDrag);
 })();
-// 該專案由 TManOxO 及 AI 建立而成
-// 作者 Github: @TManOxO
-// 專案倉庫：TManOxO/Omni‑AIO‑Hub
-// 本檔隨專案依 MIT License 授權，完整條件參閱專案根目錄 LICENSE
+
 /* v9：所有 POST 表單自動帶上目前分頁 id，避免同時開兩個分頁時寫錯資料
    （沒有 JS 時仍會用 Session 內的分頁，功能不受影響） */
 (function () {

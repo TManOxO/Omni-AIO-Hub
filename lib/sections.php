@@ -232,10 +232,6 @@ function sections_rename(string $id, string $label): array {
         'sections' => $list,
     ];
 }
-// 該專案由 TManOxO 及 AI 建立而成
-// 作者 Github: @TManOxO
-// 專案倉庫：TManOxO/Omni‑AIO‑Hub
-// 本檔隨專案依 MIT License 授權，完整條件參閱專案根目錄 LICENSE
 
 /** 刪除分頁（只移除分頁按鈕，不刪資料夾，避免誤刪已寫入的規則） */
 function sections_delete(string $id): array {
@@ -306,7 +302,20 @@ function section_valid_id($id): string {
 }
 
 /**
- * 取得目前分頁：GET ?section= > Session > Cookie。
+ * 記憶有效時間（秒）：記住上次揀嘅分頁，超過就自動忘記並回到「選擇分頁」畫面。
+ * v9.8：由「永久記住」改為 1 小時（3600 秒）。
+ */
+function section_memory_ttl(): int {
+    return 3600;
+}
+
+/** 記錄時間戳用的 Cookie 名稱（與分頁 id 分開存，方便判斷是否過期） */
+function section_memory_cookie_name(): string {
+    return 'srh_section_at';
+}
+
+/**
+ * 取得目前分頁：GET ?section= > Session／Cookie（只在 1 小時記憶期內有效）。
  * 都沒有回傳空字串（首頁會顯示「選擇軟件」畫面）。
  */
 function section_requested_id(): string {
@@ -314,26 +323,52 @@ function section_requested_id(): string {
         $id = section_valid_id($_GET['section']);
         if ($id !== '') return $id;
     }
+
+    // v9.8：Session 記憶（帶時間戳，超過 1 小時視為過期）
     if (isset($_SESSION['section'])) {
-        $id = section_valid_id($_SESSION['section']);
-        if ($id !== '') return $id;
+        $ts = (int)($_SESSION['section_at'] ?? 0);
+        if ($ts > 0 && (time() - $ts) <= section_memory_ttl()) {
+            $id = section_valid_id($_SESSION['section']);
+            if ($id !== '') return $id;
+        } else {
+            unset($_SESSION['section'], $_SESSION['section_at']);
+        }
     }
+
+    // v9.8：Cookie 記憶（帶時間戳；瀏覽器本身亦會在 1 小時後刪除）
     if (isset($_COOKIE[section_cookie_name()])) {
-        $id = section_valid_id($_COOKIE[section_cookie_name()]);
-        if ($id !== '') return $id;
+        $ts = (int)($_COOKIE[section_memory_cookie_name()] ?? 0);
+        if ($ts > 0 && (time() - $ts) <= section_memory_ttl()) {
+            $id = section_valid_id($_COOKIE[section_cookie_name()]);
+            if ($id !== '') return $id;
+        }
     }
     return '';
 }
 
-/** 記住目前分頁（Session + 30 天 Cookie，方便訪客下次直接看到同一分頁） */
+/** 目前分頁的記憶是否仍然有效（給首頁決定要唔要顯示「繼續上次分頁」用） */
+function section_memory_active_id(): string {
+    return section_requested_id();
+}
+
+/** 記住目前分頁（Session ＋ Cookie，記憶 1 小時；過期自動回到選擇分頁畫面） */
 function section_set_active(string $id): void {
     $id = section_valid_id($id);
     if ($id === '') return;
+    $ttl = section_memory_ttl();
     $_SESSION['section'] = $id;
-    $_COOKIE[section_cookie_name()] = $id; // 同一請求內再讀也一致
+    $_SESSION['section_at'] = time();
+    $_COOKIE[section_cookie_name()] = $id;          // 同一請求內再讀也一致
+    $_COOKIE[section_memory_cookie_name()] = time();
     if (!headers_sent()) {
         setcookie(section_cookie_name(), $id, [
-            'expires'  => time() + 86400 * 30,
+            'expires'  => time() + $ttl,
+            'path'     => '/',
+            'httponly' => true,
+            'samesite' => 'Lax',
+        ]);
+        setcookie(section_memory_cookie_name(), (string)time(), [
+            'expires'  => time() + $ttl,
             'path'     => '/',
             'httponly' => true,
             'samesite' => 'Lax',
@@ -343,10 +378,16 @@ function section_set_active(string $id): void {
 
 /** 清除目前分頁（回首頁重新選擇） */
 function section_clear_active(): void {
-    unset($_SESSION['section']);
+    unset($_SESSION['section'], $_SESSION['section_at']);
     // 同步清掉 $_COOKIE，否則同一請求仍會用舊 Cookie 值判定「已選分頁」
-    unset($_COOKIE[section_cookie_name()]);
+    unset($_COOKIE[section_cookie_name()], $_COOKIE[section_memory_cookie_name()]);
     if (!headers_sent()) {
+        setcookie(section_memory_cookie_name(), '', [
+            'expires'  => time() - 3600,
+            'path'     => '/',
+            'httponly' => true,
+            'samesite' => 'Lax',
+        ]);
         setcookie(section_cookie_name(), '', [
             'expires'  => time() - 3600,
             'path'     => '/',
@@ -383,6 +424,92 @@ function section_admin_active(): array {
     $first = $list[0] ?? ['id' => 'shadowrocket', 'label' => 'Shadowrocket', 'color' => '#0a84ff'];
     section_set_active($first['id']);
     return $first;
+}
+
+/**
+ * v9.8：分頁切換下拉選單（「⇄ 切換分頁」改做 <select>，列出全部軟件分頁，
+ * 選擇後即跳到該分頁的首頁卡片頁；最後一項回「選擇分頁」畫面）。
+ * 用範例：<?= section_switch_select($section) ?>
+ */
+function section_switch_select(?array $current = null, string $class = 'section-switch-select'): string {
+    $list = sections_load();
+    $curId = $current['id'] ?? '';
+    $cls = htmlspecialchars($class, ENT_QUOTES, 'UTF-8');
+    // onchange 用單引號包 JS，PHP 這邊用雙引號陣列元素避免轉義混亂
+    $js = "var v=this.value;location.href=v?('index.php?section='+encodeURIComponent(v)):'index.php?pick=1';";
+    $html  = '<select class="' . $cls . '" aria-label="切換軟件分頁" onchange="' . htmlspecialchars($js, ENT_QUOTES, 'UTF-8') . '">';
+    foreach ($list as $s) {
+        $id    = htmlspecialchars($s['id'], ENT_QUOTES, 'UTF-8');
+        $label = htmlspecialchars($s['label'], ENT_QUOTES, 'UTF-8');
+        $sel   = ($s['id'] === $curId) ? ' selected' : '';
+        $html .= '<option value="' . $id . '"' . $sel . '>⇄ ' . $label . '</option>';
+    }
+    $html .= '<option value="">⇄ 重新選擇分頁…</option>';
+    $html .= '</select>';
+    return $html;
+}
+
+/**
+ * v11.4：讀取「⇄ 切換分頁」下拉三條連結的自訂文字。
+ * 直接讀目前分頁的 settings.json（唔靠 site-settings，避免循環載入）；
+ * 未設定或空白時用預設值，確保任何情況下都有文字。
+ */
+function section_switch_labels(?array $current = null): array {
+    $defaults = [
+        'prev'   => '← 返回上一頁',
+        'home'   => '← 返回首頁（選擇分頁）',
+        'repick' => '⇄ 重新選擇分頁…',
+    ];
+    if (!$current || empty($current['id'])) return $defaults;
+    $dir = DATA_ROOT . '/sections_data/' . section_slugify_data_id($current['id']);
+    $file = $dir . '/settings.json';
+    if (!is_file($file)) return $defaults;
+    $json = json_decode((string)@file_get_contents($file), true);
+    if (!is_array($json)) return $defaults;
+    foreach (['switch_prev_label' => 'prev', 'switch_home_label' => 'home', 'switch_repick_label' => 'repick'] as $key => $slot) {
+        if (isset($json[$key]) && is_string($json[$key])) {
+            $v = trim($json[$key]);
+            if ($v !== '') $defaults[$slot] = $v;
+        }
+    }
+    return $defaults;
+}
+
+/**
+ * v9.9：美化版「⇄ 切換分頁」下拉（用 <details>，唔靠原生 select，外觀同 v9.7 按鈕一致）。
+ * 選單列出全部分頁（顏色圓點＋卡片數），最後一項回「選擇分頁」畫面。
+ */
+function section_switch_menu(?array $current = null): string {
+    $list = sections_load();
+    $curId = $current['id'] ?? '';
+    $html  = '<details class="section-switch-menu">';
+    $html .= '<summary class="section-switch" aria-label="切換軟件分頁"><span class="switch-icon" aria-hidden="true">⇄</span>切換分頁<span class="switch-caret" aria-hidden="true">▾</span></summary>';
+    $html .= '<div class="section-switch-list" role="menu">';
+    foreach ($list as $sec) {
+        $id    = htmlspecialchars($sec['id'], ENT_QUOTES, 'UTF-8');
+        $label = htmlspecialchars($sec['label'], ENT_QUOTES, 'UTF-8');
+        $color = htmlspecialchars($sec['color'], ENT_QUOTES, 'UTF-8');
+        $active = ($sec['id'] === $curId) ? ' active' : '';
+        $count = function_exists('wiki_list_pages_in') ? count(wiki_list_pages_in($sec['id'])) : 0;
+        $html .= '<a class="section-switch-item' . $active . '" role="menuitem" href="index.php?section=' . $id . '">'
+               . '<span class="ss-dot" style="background:' . $color . '"></span>'
+               . '<span class="ss-label">' . $label . '</span>'
+               . '<span class="ss-count">' . (int)$count . '</span></a>';
+    }
+    // v10.9：返回上一頁、返回首頁收進下拉選單，樣式與「⇄ 重新選擇分頁…」一致（is-muted）
+    // v11.4：三條連結文字改為可在「站點設定」自訂；返回上一頁後面自動補（分頁 id），括號內容不可改
+    $labels = section_switch_labels($current);
+    $html .= '<div class="ss-divider"></div>';
+    if ($current) {
+        $curId = htmlspecialchars($current['id'], ENT_QUOTES, 'UTF-8');
+        $prevText = htmlspecialchars($labels['prev'], ENT_QUOTES, 'UTF-8') . '（' . $curId . '）';
+        $html .= '<a class="section-switch-item is-muted" role="menuitem" href="index.php?section=' . $curId . '">' . $prevText . '</a>';
+    }
+    $html .= '<a class="section-switch-item is-muted" role="menuitem" href="index.php?pick=1">' . htmlspecialchars($labels['home'], ENT_QUOTES, 'UTF-8') . '</a>';
+    $html .= '<a class="section-switch-item is-muted" role="menuitem" href="index.php?pick=1">' . htmlspecialchars($labels['repick'], ENT_QUOTES, 'UTF-8') . '</a>';
+    $html .= '</div>';
+    $html .= '</details>';
+    return $html;
 }
 
 /* ---------------- 各分頁的資料夾與檔案路徑 ---------------- */
@@ -423,10 +550,6 @@ function section_category_colors_file(string $id): string {
 function section_settings_file(string $id): string {
     return section_data_root($id) . '/settings.json';
 }
-// 該專案由 TManOxO 及 AI 建立而成
-// 作者 Github: @TManOxO
-// 專案倉庫：TManOxO/Omni‑AIO‑Hub
-// 本檔隨專案依 MIT License 授權，完整條件參閱專案根目錄 LICENSE
 
 /**
  * 舊版資料遷移（只做一次）：

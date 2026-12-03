@@ -1,4 +1,9 @@
 <?php
+// 該專案由 TManOxO 及 AI 建立而成
+// 作者 Github: @TManOxO
+// 專案倉庫：TManOxO/Omni‑AIO‑Hub
+// 本檔隨專案依 MIT License 授權，完整條件參閱專案根目錄 LICENSE
+
 // category-manage.php — 分類新增／刪除／重新命名／拖曳排序（需登入，無資料庫，存 data/categories.json）
 require __DIR__ . '/lib/auth.php';
 require __DIR__ . '/lib/wiki-file.php';
@@ -72,10 +77,17 @@ function e(?string $s): string { return htmlspecialchars((string)$s, ENT_QUOTES,
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1.0">
 <title>分類管理 · <?= e($site['site_name']) ?></title>
-<link rel="stylesheet" href="assets/style.css">
+<link rel="stylesheet" href="assets/style.css?v=11.4">
 <?= ads_head() ?>
 </head>
 <body>
+<!--
+該專案由 TManOxO 及 AI 建立而成
+作者 Github: @TManOxO
+專案倉庫：TManOxO/Omni‑AIO‑Hub
+本檔隨專案依 MIT License 授權，完整條件參閱專案根目錄 LICENSE
+-->
+
 <div class="ambient-mesh"><div class="aurora-orb orb-1"></div><div class="aurora-orb orb-2"></div><div class="aurora-orb orb-3"></div></div>
 <div class="cyber-grid"></div>
 
@@ -84,9 +96,9 @@ function e(?string $s): string { return htmlspecialchars((string)$s, ENT_QUOTES,
     <h1 style="margin:0;font-size:20px;">分類管理</h1>
     <div style="display:flex;gap:8px;flex-wrap:wrap;align-items:center;">
       <span class="section-badge" style="--sec-color:<?= e($section['color']) ?>;">目前分頁：<?= e($section['label']) ?></span>
-      <a class="btn-ghost ios-btn" href="index.php?pick=1">⇄ 切換分頁</a>
-      <a class="btn-ghost ios-btn" href="index.php?section=<?= e($section['id']) ?>">← 返回首頁</a>
-      <a class="btn-ghost ios-btn" href="settings.php">⚙ 站點設定</a>
+      <!-- v10.4：切換分頁下拉排在登出前面（返回連結收在選單內）；登出固定最右 -->
+      <a class="btn-ghost ios-btn" href="settings.php?section=<?= e($section['id']) ?>">⚙ 站點設定</a>
+      <?= section_switch_menu($section) ?>
       <a class="btn-ghost ios-btn" href="logout.php">登出</a>
     </div>
   </div>
@@ -147,6 +159,7 @@ function e(?string $s): string { return htmlspecialchars((string)$s, ENT_QUOTES,
   </div>
 </div>
 
+<script src="assets/ui-common.js"></script>
 <script>
 // 重新命名前確認：比對輸入值並提示將同步更新已歸類規則
 function confirmRename(form) {
@@ -173,8 +186,10 @@ function confirmRename(form) {
       body: new URLSearchParams({ action: 'reorder', section: <?= json_encode($section['id'], JSON_UNESCAPED_UNICODE | JSON_UNESCAPED_SLASHES) ?>, order: JSON.stringify(order) })
     }).then(r => r.json()).then(res => {
       if (status) status.textContent = (res && res.ok) ? '排序已儲存' : '排序儲存失敗';
+      if (window.srhToast) window.srhToast((res && res.ok) ? '已保存' : '儲存失敗', !!(res && res.ok));
     }).catch(() => {
       if (status) status.textContent = '排序儲存失敗，請重新整理後再試';
+      if (window.srhToast) window.srhToast('儲存失敗', false);
     });
   }
 

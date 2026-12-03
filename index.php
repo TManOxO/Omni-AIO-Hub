@@ -3,12 +3,15 @@
 // 作者 Github: @TManOxO
 // 專案倉庫：TManOxO/Omni‑AIO‑Hub
 // 本檔隨專案依 MIT License 授權，完整條件參閱專案根目錄 LICENSE
+
 // index.php — 公開首頁（仿 Rule-Hub 版面），點卡片開啟詳情模態視窗
 require __DIR__ . '/lib/auth.php';
 require __DIR__ . '/lib/wiki-file.php';
 require __DIR__ . '/lib/site-settings.php';
 require __DIR__ . '/lib/ads.php';
 require_once __DIR__ . '/lib/sections.php';
+require_once __DIR__ . '/lib/picker-settings.php';
+require_once __DIR__ . '/lib/markdown.php'; // v9.6：公告內容支援基本 Markdown
 
 // v9 軟件分頁：訪客要先揀軟件分頁，之後才顯示該分頁的卡片內容
 $sections = sections_load();
@@ -18,15 +21,12 @@ if (isset($_GET['pick'])) {
     section_clear_active();
 }
 
-$activeSection = null;
-if (isset($_GET['section'])) {
-    $requestedId = section_valid_id($_GET['section']);
-    if ($requestedId !== '') $activeSection = section_find($requestedId);
-}
+// v9.8：還原「記住上次分頁」—— GET ?section= 優先；冇帶參數就讀 Session／Cookie 記憶，
+// 記憶有效時間 1 小時（section_memory_ttl()），過期即忘記並自動回到「選擇分頁」畫面。
+$activeSection = section_active();
 if ($activeSection) {
+    // 每次進入都刷新記憶時間（閒置超過 1 小時就當忘記）
     section_set_active($activeSection['id']);
-} else {
-    $activeSection = section_active();
 }
 
 $site = site_settings_load();
@@ -36,6 +36,9 @@ $site = site_settings_load();
  * 這樣訪客揀 Surge 時不會見到 Shadowrocket 的卡片，反之亦然。
  * ------------------------------------------------------------------ */
 if (!$activeSection) {
+    // v9.6：分頁選擇畫面改用獨立設定（data/picker.json），不再借用第一個分頁的站名／公告／Dock
+    $site = picker_settings_load();
+
     $pickerCounts = [];
     $pickerTotal = 0;
     foreach ($sections as $s) {
@@ -50,10 +53,7 @@ if (!$activeSection) {
     $pickerMd = trim((string)($site['picker_md'] ?? ''));
     if ($pickerMd === '') $pickerMd = site_picker_md_default();
     $pickerHtml = md_basic_render($pickerMd);
-// 該專案由 TManOxO 及 AI 建立而成
-// 作者 Github: @TManOxO
-// 專案倉庫：TManOxO/Omni‑AIO‑Hub
-// 本檔隨專案依 MIT License 授權，完整條件參閱專案根目錄 LICENSE
+
     // v9.4：首頁分頁畫面同樣顯示公告（與內頁同一份資料，可在站點設定新增／編輯／排序）
     $announcements = $site['announcements'];
     $announcementTypes = [];
@@ -67,19 +67,21 @@ if (!$activeSection) {
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1.0">
 <title><?= e($site['site_name']) ?> · 選擇軟件</title>
-<link rel="stylesheet" href="assets/style.css">
+<link rel="stylesheet" href="assets/style.css?v=11.4">
 <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/@fortawesome/fontawesome-free@6.5.2/css/all.min.css">
 <?= ads_head() ?>
 </head>
 <body>
-<div class="ambient-mesh"><div class="aurora-orb orb-1"></div><div class="aurora-orb orb-2"></div><div class="aurora-orb orb-3"></div></div>
-<div class="cyber-grid"></div>
 <!--
 該專案由 TManOxO 及 AI 建立而成
 作者 Github: @TManOxO
-專案倉庫：TManOxO/Omni-AIO-Hub
+專案倉庫：TManOxO/Omni‑AIO‑Hub
 本檔隨專案依 MIT License 授權，完整條件參閱專案根目錄 LICENSE
 -->
+
+<div class="ambient-mesh"><div class="aurora-orb orb-1"></div><div class="aurora-orb orb-2"></div><div class="aurora-orb orb-3"></div></div>
+<div class="cyber-grid"></div>
+
 <!-- 分頁選擇畫面：頂部沿用首頁品牌列，下面用分頁 pills 直接進入各軟件分頁 -->
 <header class="site-header">
   <div class="container">
@@ -100,10 +102,13 @@ if (!$activeSection) {
       </div>
       <div class="header-actions">
         <span class="pill"><?= e($site['site_tag']) ?></span>
-        <?php if ($pickerLogin): ?>
-          <a class="btn-primary ios-btn" href="edit.php?id=new-rule">＋ 新增新卡片</a>
-          <a class="btn-ghost ios-btn" href="category-manage.php">🏷 分類管理</a>
-          <a class="btn-ghost ios-btn" href="settings.php">⚙ 站點設定</a>
+        <?php if ($pickerLogin):
+          // 選擇分頁畫面未選分頁：管理連結帶第一個分頁 id（避免 $activeSection 為 null）
+          $pickerAdminSec = $sections[0]['id'] ?? 'shadowrocket';
+        ?>
+          <a class="btn-primary ios-btn" href="edit.php?id=new-rule&section=<?= e($pickerAdminSec) ?>">＋ 新增新卡片</a>
+          <a class="btn-ghost ios-btn" href="category-manage.php?section=<?= e($pickerAdminSec) ?>">🏷 分類管理</a>
+          <a class="btn-ghost ios-btn" href="settings.php?section=<?= e($pickerAdminSec) ?>">⚙ 站點設定</a>
           <a class="btn-ghost ios-btn" href="logout.php">登出</a>
         <?php else: ?>
           <a class="btn-ghost ios-btn" href="login.php">管理登入</a>
@@ -131,13 +136,13 @@ if (!$activeSection) {
     ?>
     <?php if ($aStyle === 'banner'): ?>
       <div class="notice ann-custom" style="--ann-color:<?= e($aColor) ?>;--ann-bg:<?= e(site_color_rgba($aColor, 0.15)) ?>;--ann-border:<?= e(site_color_rgba($aColor, 0.45)) ?>;color:<?= e($aColor) ?>;background:<?= e(site_color_rgba($aColor, 0.15)) ?>;border-color:<?= e(site_color_rgba($aColor, 0.45)) ?>;">
-        <?php if ($aIcon !== ''): ?><span class="ann-icon"><?= $aIcon ?></span><?php endif; ?><?= nl2br(e($aText)) ?>
+        <?php if ($aIcon !== ''): ?><span class="ann-icon"><?= $aIcon ?></span><?php endif; ?><div class="ann-md"><?= md_basic_render($aText) ?></div>
       </div>
     <?php else: ?>
       <div class="disclaimer ios-glass" style="--ann-color:<?= e($aColor) ?>;--ann-bg:<?= e(site_color_rgba($aColor, 0.15)) ?>;--ann-border:<?= e(site_color_rgba($aColor, 0.45)) ?>;">
         <div style="display:flex;gap:12px;align-items:flex-start;">
           <div class="warn-icon"><?= $aIcon !== '' ? $aIcon : '⚠️' ?></div>
-          <p><?php if ($aTitle !== ''): ?><strong><?= e($aTitle) ?></strong><?php endif; ?><?= nl2br(e($aText)) ?></p>
+          <div class="ann-md"><?php if ($aTitle !== ''): ?><strong><?= e($aTitle) ?></strong><?php endif; ?><?= md_basic_render($aText) ?></div>
         </div>
       </div>
     <?php endif; ?>
@@ -172,9 +177,14 @@ if (!$activeSection) {
     </div>
 
     <div class="picker-foot">
-      <span class="picker-foot-note"><i class="fa-solid fa-shield-halved" aria-hidden="true"></i> 共 <?= count($sections) ?> 個分頁 · <?= (int)$pickerTotal ?> 條規則；每個分頁的卡片、分類與站點設定獨立保存。</span>
+      <span class="picker-foot-note"><i class="fa-solid fa-shield-halved" aria-hidden="true"></i> 共 <?= count($sections) ?> 個分頁 · <?= (int)$pickerTotal ?> 條卡片；每個分頁的卡片、分類、站點設定、公告與 Dock 完全獨立。</span>
     </div>
   </section>
+
+  <!-- v9.7：首頁分頁畫面的頁尾說明（獨立設定，可在站點設定編輯） -->
+  <footer class="site-footer picker-footer">
+    <div class="ann-md"><?= md_basic_render((string)($site['footer_note'] ?? '')) ?></div>
+  </footer>
 </main>
 
 <!-- v9.5：分頁選擇畫面也顯示底部 Dock（項目與內頁共用「站點設定 → 底部 Dock」設定）
@@ -195,12 +205,7 @@ if (!$activeSection) {
     <?php endforeach; ?>
   </div>
 </nav>
-<!--
-該專案由 TManOxO 及 AI 建立而成
-作者 Github: @TManOxO
-專案倉庫：TManOxO/Omni-AIO-Hub
-本檔隨專案依 MIT License 授權，完整條件參閱專案根目錄 LICENSE
--->
+
 <script src="assets/ads.js" defer></script>
 </body>
 </html>
@@ -232,10 +237,7 @@ $adRightHtml = ads_render('right_sidebar');
 $total = count($pages);
 $mitmTotal = count(array_filter($pages, fn($p) => strtolower($p['meta']['mitm']) === 'yes'));
 $now = date('Y-m-d H:i');
-// 該專案由 TManOxO 及 AI 建立而成
-// 作者 Github: @TManOxO
-// 專案倉庫：TManOxO/Omni‑AIO‑Hub
-// 本檔隨專案依 MIT License 授權，完整條件參閱專案根目錄 LICENSE
+
 // 分類清單：已設定分類為主，再補上規則中出現但尚未列入清單的分類
 $pills = [];
 foreach ($categories as $c) {
@@ -253,11 +255,18 @@ function e(?string $s): string { return htmlspecialchars((string)$s, ENT_QUOTES,
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
 <title><?= e($site['site_name']) ?> · <?= e($site['html_suffix']) ?></title>
-<link rel="stylesheet" href="assets/style.css">
+<link rel="stylesheet" href="assets/style.css?v=11.4">
 <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/@fortawesome/fontawesome-free@6.5.2/css/all.min.css">
 <?= ads_head() ?>
 </head>
 <body>
+<!--
+該專案由 TManOxO 及 AI 建立而成
+作者 Github: @TManOxO
+專案倉庫：TManOxO/Omni‑AIO‑Hub
+本檔隨專案依 MIT License 授權，完整條件參閱專案根目錄 LICENSE
+-->
+
 
 <div class="ambient-mesh"><div class="aurora-orb orb-1"></div><div class="aurora-orb orb-2"></div><div class="aurora-orb orb-3"></div></div>
 <div class="cyber-grid"></div>
@@ -305,17 +314,13 @@ function e(?string $s): string { return htmlspecialchars((string)$s, ENT_QUOTES,
     </div>
   </div>
 </header>
-<!--
-該專案由 TManOxO 及 AI 建立而成
-作者 Github: @TManOxO
-專案倉庫：TManOxO/Omni-AIO-Hub
-本檔隨專案依 MIT License 授權，完整條件參閱專案根目錄 LICENSE
--->
+
 <!-- v9 軟件分頁切換列：顏色可於站點設定自訂，順序可拖曳 -->
 <div class="container">
   <nav class="section-tabs ios-glass" aria-label="軟件分頁">
     <div class="section-tabs-head">
       <span class="section-tabs-label">目前分頁：<strong style="color:<?= e($activeSection['color']) ?>;"><?= e($activeSection['label']) ?></strong></span>
+      <!-- v9.9：還原 v9.7 的「⇄ 重新選擇分頁」按鈕（圓形 ⇄ 圖示 + 漸層膠囊） -->
       <a class="section-switch" href="index.php?pick=1"><span class="switch-icon" aria-hidden="true">⇄</span>重新選擇分頁</a>
     </div>
     <!-- v9.3：分頁列改回 <div class="pill-list no-scrollbar"> + <a class="cat-pill has-color"> 連結列，
@@ -357,13 +362,13 @@ function e(?string $s): string { return htmlspecialchars((string)$s, ENT_QUOTES,
     ?>
     <?php if ($aStyle === 'banner'): ?>
       <div class="notice ann-custom" style="--ann-color:<?= e($aColor) ?>;--ann-bg:<?= e(site_color_rgba($aColor, 0.15)) ?>;--ann-border:<?= e(site_color_rgba($aColor, 0.45)) ?>;color:<?= e($aColor) ?>;background:<?= e(site_color_rgba($aColor, 0.15)) ?>;border-color:<?= e(site_color_rgba($aColor, 0.45)) ?>;">
-        <?php if ($aIcon !== ''): ?><span class="ann-icon"><?= $aIcon ?></span><?php endif; ?><?= nl2br(e($aText)) ?>
+        <?php if ($aIcon !== ''): ?><span class="ann-icon"><?= $aIcon ?></span><?php endif; ?><div class="ann-md"><?= md_basic_render($aText) ?></div>
       </div>
     <?php else: ?>
       <div class="disclaimer ios-glass" style="--ann-color:<?= e($aColor) ?>;--ann-bg:<?= e(site_color_rgba($aColor, 0.15)) ?>;--ann-border:<?= e(site_color_rgba($aColor, 0.45)) ?>;">
         <div style="display:flex;gap:12px;align-items:flex-start;">
           <div class="warn-icon"><?= $aIcon !== '' ? $aIcon : '⚠️' ?></div>
-          <p><?php if ($aTitle !== ''): ?><strong><?= e($aTitle) ?></strong><?php endif; ?><?= nl2br(e($aText)) ?></p>
+          <div class="ann-md"><?php if ($aTitle !== ''): ?><strong><?= e($aTitle) ?></strong><?php endif; ?><?= md_basic_render($aText) ?></div>
         </div>
       </div>
     <?php endif; ?>
@@ -408,9 +413,13 @@ function e(?string $s): string { return htmlspecialchars((string)$s, ENT_QUOTES,
         <svg fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M21 21l-4.35-4.35m0 0A7.5 7.5 0 103.5 10.5a7.5 7.5 0 0013.15 6.15z"/></svg>
         <input id="search-input" type="text" placeholder="搜尋規則名稱、域名、作者或標籤…" oninput="applyFilters()">
       </div>
-      <div class="segmented" role="tablist">
-        <button id="sort-default" class="active" onclick="setSort('default')">預設排序</button>
-        <button id="sort-name" onclick="setSort('name')">名稱排序</button>
+      <div class="sort-controls">
+        <div class="segmented" role="tablist">
+          <button id="sort-default" class="active" onclick="setSort('default')" title="按管理員拖曳／最新卡片順序">預設排序</button>
+          <button id="sort-name" onclick="setSort('name')" title="文字 A→Z、數字 1→10">名稱排序</button>
+          <button id="sort-time" onclick="setSort('time')" title="依卡片日期排序（預設遠→近，日期最舊排最前）">時間排序</button>
+        </div>
+        <button id="sort-dir" class="sort-dir-toggle" type="button" onclick="toggleSortDir()" aria-pressed="false" title="切換排序方向" style="width:40px;height:40px;min-width:40px;min-height:40px;padding:0;border-radius:50%;box-sizing:border-box;-webkit-appearance:none;appearance:none;display:inline-flex;align-items:center;justify-content:center;line-height:1;flex:none;">⇅</button>
       </div>
     </div>
     <div class="pills">
@@ -422,22 +431,22 @@ function e(?string $s): string { return htmlspecialchars((string)$s, ENT_QUOTES,
               ? '--cat-color:' . $catColor . ';--cat-bg:' . site_color_rgba($catColor, 0.15) . ';--cat-border:' . site_color_rgba($catColor, 0.45) . ';'
               : '';
         ?>
-          <button class="cat-pill<?= $catColor !== '' ? ' has-color' : '' ?>" data-cat="<?= e($cat) ?>"<?= $catStyle !== '' ? ' style="' . e($catStyle) . '"' : '' ?> onclick="selectCategory(this)"><?= e($cat) ?> <?= $n ?></button>
+          <button class="cat-pill<?= $catColor !== '' ? ' has-color' : '' ?>" data-cat="<?= e($cat) ?>" title="<?= e($cat) ?>（<?= (int)$n ?> 張卡片）"<?= $catStyle !== '' ? ' style="' . e($catStyle) . '"' : '' ?> onclick="selectCategory(this)"><span class="cat-pill-name"><?= e($cat) ?></span> <span class="cat-pill-num"><?= (int)$n ?></span></button>
         <?php endforeach; ?>
       </div>
-      <div class="counter"><span class="dot"></span><span id="counter-label">全部 · <?= $total ?> 條規則</span></div>
+      <div class="counter"><span class="dot"></span><span id="counter-label">全部 · <?= $total ?> 張卡片</span></div>
     </div>
   </section>
-<!--
-該專案由 TManOxO 及 AI 建立而成
-作者 Github: @TManOxO
-專案倉庫：TManOxO/Omni-AIO-Hub
-本檔隨專案依 MIT License 授權，完整條件參閱專案根目錄 LICENSE
--->
+
   <!-- 規則卡片網格 -->
-  <section class="grid" id="plugin-grid">
+  <section class="grid" id="plugin-grid" data-sort="default">
     <?php $cardIndex = 0; foreach ($pages as $p): $cardIndex++;
       $m = $p['meta'];
+      // v10.4：時間排序基準 = 檔案 mtime、@date+@time 之中較新者；時間只做排序，卡片唔顯示
+      $cardTs = (int)($p['mtime'] ?? 0);
+      $dateTimeStr = trim((string)$m['date'] . ' ' . (string)($m['time'] ?? ''));
+      $dateTs = $dateTimeStr !== '' ? strtotime($dateTimeStr) : false;
+      if ($dateTs !== false && $dateTs > $cardTs) $cardTs = $dateTs;
       $name = $m['name'] !== '' ? $m['name'] : $p['id'];
       $cats = $m['categories'] ?? [];
       if (!is_array($cats) || !$cats) $cats = [$m['category']];
@@ -478,11 +487,16 @@ function e(?string $s): string { return htmlspecialchars((string)$s, ENT_QUOTES,
       data-mitm="<?= $isMitm ? 'yes' : 'no' ?>"
       data-hosts="<?= e($m['hosts']) ?>"
       data-count="<?= (int)$p['ruleCount'] ?>"
+      data-ord="<?= (int)$cardIndex ?>"
+      data-time="<?= (int)$cardTs ?>"
       data-url="<?= e($m['url']) ?>"
       data-install="<?= e($m['install']) ?>"
       data-repo="<?= e($m['repo']) ?>"
       data-icon="<?= e($iconUrl) ?>"
       <?php if ($labelVars): ?>style="<?= e(implode(';', $labelVars)) ?>"<?php endif; ?>>
+      <?php if ($isLogin): ?><!-- v9.6：管理員可拖曳每張卡片調整首頁位置（⠿ 把手） -->
+        <div class="card-drag" title="按住拖曳調整卡片位置" aria-label="拖曳調整卡片位置">⠿</div>
+      <?php endif; ?>
       <div class="card-top">
         <?php if ($iconUrl !== ''): ?>
           <img class="card-icon" src="<?= e($iconUrl) ?>" alt="" loading="lazy" onerror="this.outerHTML='<div class=&quot;card-icon-fallback&quot;>🛡️</div>'">
@@ -551,7 +565,7 @@ function e(?string $s): string { return htmlspecialchars((string)$s, ENT_QUOTES,
       <span>資料更新：<span style="font-family:ui-monospace,Menlo,monospace;color:#67e8f9;"><?= e($now) ?></span></span>
       <?php if (SITE_REPO !== ''): ?><span>·</span><a href="<?= e(SITE_REPO) ?>" target="_blank" rel="noopener noreferrer">GitHub</a><?php endif; ?>
     </div>
-    <p style="margin-top:8px;opacity:0.75;">規則僅供學習與個人使用；本站採純檔案儲存，無資料庫。</p>
+    <div class="footer-note ann-md" style="margin-top:8px;opacity:0.75;"><?= md_basic_render((string)($site['footer_note'] ?? '')) ?></div>
   </footer>
 </main>
 
@@ -611,12 +625,7 @@ function e(?string $s): string { return htmlspecialchars((string)$s, ENT_QUOTES,
     </div>
   </div>
 </div>
-<!--
-該專案由 TManOxO 及 AI 建立而成
-作者 Github: @TManOxO
-專案倉庫：TManOxO/Omni-AIO-Hub
-本檔隨專案依 MIT License 授權，完整條件參閱專案根目錄 LICENSE
--->
+
 <!-- 底部 Dock（項目可在「站點設定」新增／刪除／修改） -->
 <nav class="dock">
   <div class="dock-inner">
@@ -636,9 +645,13 @@ function e(?string $s): string { return htmlspecialchars((string)$s, ENT_QUOTES,
   </div>
 </nav>
 
+<script src="assets/ui-common.js"></script>
 <script>
 let activeCat = '全部';
 let sortMode = 'default';
+// v10.9：排序方向。名稱預設 A→Z（asc），時間預設「遠→近」（asc，日期最舊排最前）；⇅ 圓鈕一按切換、再按還原
+const DEFAULT_DIR = { default: 'desc', name: 'asc', time: 'asc' };
+let sortDir = DEFAULT_DIR[sortMode] || 'desc';
 let currentRule = null;
 
 const REPO_URL = <?= json_encode(SITE_REPO, JSON_UNESCAPED_SLASHES) ?>;
@@ -651,12 +664,44 @@ function selectCategory(btn) {
   applyFilters();
 }
 
+// v9.8：三種排序（預設＝拖曳／日期、名稱、時間）；⠿ 拖曳只在「預設排序」出現
 function setSort(mode) {
   sortMode = mode;
+  sortDir = DEFAULT_DIR[mode] || 'desc'; // 切換排序模式時還原該模式預設方向
   document.getElementById('sort-default').classList.toggle('active', mode === 'default');
   document.getElementById('sort-name').classList.toggle('active', mode === 'name');
+  const timeBtn = document.getElementById('sort-time');
+  if (timeBtn) timeBtn.classList.toggle('active', mode === 'time');
+  updateDirBtn();
+  const grid = document.getElementById('plugin-grid');
+  if (grid) grid.dataset.sort = mode; // CSS 依此隱藏非預設排序的 ⠿
   applyFilters();
 }
+
+// v10.4：⇅ 方向鈕（類 iPhone 控制中心：按一下亮、再按一下熄）
+function toggleSortDir() {
+  sortDir = sortDir === 'asc' ? 'desc' : 'asc';
+  updateDirBtn();
+  applyFilters();
+}
+
+function updateDirBtn() {
+  const btn = document.getElementById('sort-dir');
+  if (!btn) return;
+  const on = sortDir !== DEFAULT_DIR[sortMode]; // 偏離預設方向時亮起
+  btn.classList.toggle('on', on);
+  btn.setAttribute('aria-pressed', on ? 'true' : 'false');
+  if (sortMode === 'name') {
+    btn.title = sortDir === 'asc' ? '名稱：A→Z（按一下切 Z→A）' : '名稱：Z→A（按一下切 A→Z）';
+  } else if (sortMode === 'time') {
+    btn.title = sortDir === 'asc' ? '時間：遠→近（按一下切近→遠）' : '時間：近→遠（按一下切遠→近）';
+  } else {
+    btn.title = '切換排序方向';
+  }
+}
+
+// v9.6：名稱排序改用自然排序（A→Z、1→10、中文按筆畫／拼音），並修正「切返預設排序」會保留亂序的問題
+const NAME_COLLATOR = new Intl.Collator(['zh-Hant', 'en'], { numeric: true, sensitivity: 'base' });
 
 function applyFilters() {
   const q = document.getElementById('search-input').value.trim().toLowerCase();
@@ -673,14 +718,37 @@ function applyFilters() {
     else { card.style.display = 'none'; }
   });
 
-  if (sortMode === 'name') {
-    const grid = document.getElementById('plugin-grid');
-    cards.sort((a, b) => a.dataset.name.localeCompare(b.dataset.name, 'zh-Hant'));
+  // 依目前排序模式重排（預設＝拖曳／日期順序，名稱＝自然排序，時間＝最新更新放前）
+  const grid = document.getElementById('plugin-grid');
+  if (grid) {
+    if (sortMode === 'name') {
+      const cmp = (a, b) => NAME_COLLATOR.compare(a.dataset.name, b.dataset.name);
+      cards.sort((a, b) => sortDir === 'asc' ? cmp(a, b) : -cmp(a, b));
+    } else if (sortMode === 'time') {
+      // v9.10：timestamp 缺值時退回解析 @date；先比時間新到舊，相同再比日期字串，最後名稱自然排序
+      const cardTs = (c) => {
+        const t = parseInt(c.dataset.time, 10) || 0;
+        if (t) return t;
+        const d = Date.parse(c.dataset.date || '');
+        return isNaN(d) ? 0 : Math.floor(d / 1000);
+      };
+      cards.sort((a, b) => {
+        const ta = cardTs(a);
+        const tb = cardTs(b);
+        if (ta !== tb) return sortDir === 'desc' ? tb - ta : ta - tb;
+        const da = (a.dataset.date || '');
+        const db = (b.dataset.date || '');
+        if (da !== db) return sortDir === 'desc' ? (da < db ? 1 : -1) : (da < db ? -1 : 1);
+        return NAME_COLLATOR.compare(a.dataset.name, b.dataset.name);
+      });
+    } else {
+      cards.sort((a, b) => (parseInt(a.dataset.ord, 10) || 0) - (parseInt(b.dataset.ord, 10) || 0));
+    }
     cards.forEach(c => grid.appendChild(c));
   }
 
   document.getElementById('empty-state').style.display = visible === 0 ? '' : 'none';
-  document.getElementById('counter-label').textContent = (activeCat === '全部' ? '全部' : activeCat) + ' · ' + visible + ' 條規則';
+  document.getElementById('counter-label').textContent = (activeCat === '全部' ? '全部' : activeCat) + ' · ' + visible + ' 張卡片';
   document.getElementById('island-count').textContent = visible;
 }
 
@@ -701,10 +769,7 @@ function copyText(text, btn) {
     }
   });
 }
-// 該專案由 TManOxO 及 AI 建立而成
-// 作者 Github: @TManOxO
-// 專案倉庫：TManOxO/Omni‑AIO‑Hub
-// 本檔隨專案依 MIT License 授權，完整條件參閱專案根目錄 LICENSE
+
 /* ---------- 詳情模態視窗 ---------- */
 const overlay = document.getElementById('modal-overlay');
 
@@ -820,10 +885,7 @@ function openModal(card) {
   const rawCode = srcEl ? srcEl.textContent : '';
   document.getElementById('m-code').textContent = commentRuleMeta(rawCode);
   document.getElementById('m-preview-label').textContent = '覆寫源碼預覽（.' + detectRuleExt(d.url, rawCode) + '）：';
-// 該專案由 TManOxO 及 AI 建立而成
-// 作者 Github: @TManOxO
-// 專案倉庫：TManOxO/Omni‑AIO‑Hub
-// 本檔隨專案依 MIT License 授權，完整條件參閱專案根目錄 LICENSE
+
   // 底部按鈕
   const installBtn = document.getElementById('m-install');
   if (d.install) {
@@ -893,6 +955,124 @@ document.getElementById('m-feedback').addEventListener('click', function () {
   });
 })();
 
+// v9.9：管理員拖曳卡片排序（Pointer 事件，滑鼠／觸控皆可；上下左右都能搬）
+(() => {
+  const grid = document.getElementById('plugin-grid');
+  const ADMIN = <?= $isLogin ? 'true' : 'false' ?>;
+  if (!grid || !ADMIN) return;
+  const SECTION_ID = <?= json_encode($activeSection['id'], JSON_UNESCAPED_UNICODE) ?>;
+  let dragEl = null;
+  let moved = false;
+  let suppressClick = false;
+  let activePointer = null;
+
+  function toast(msg) {
+    let el = document.getElementById('srh-toast');
+    if (!el) {
+      el = document.createElement('div');
+      el.id = 'srh-toast';
+      el.className = 'srh-toast';
+      document.body.appendChild(el);
+    }
+    el.textContent = msg;
+    el.classList.add('show');
+    clearTimeout(el.__timer);
+    el.__timer = setTimeout(() => el.classList.remove('show'), 1600);
+  }
+
+  function renumber() {
+    const cards = Array.from(grid.querySelectorAll('.plugin-card'));
+    cards.forEach((c, i) => { c.dataset.ord = String(i + 1); });
+    return cards;
+  }
+
+  function saveOrder(cards) {
+    fetch('reorder-cards.php', {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({ section: SECTION_ID, ids: cards.map(c => c.dataset.id) })
+    }).then(r => r.json()).then(d => {
+      if (d && d.ok) toast('已保存');
+      else toast('儲存失敗：' + ((d && d.message) || '未知錯誤'));
+    }).catch(() => toast('儲存失敗，請檢查網絡或登入狀態。'));
+  }
+
+  // 搵指標下面／最接近嘅卡（唔用 elementFromPoint，避開毛玻璃 + pointer capture 失效問題）
+  function findTarget(x, y) {
+    let hit = null;
+    let best = null;
+    let bestDist = Infinity;
+    grid.querySelectorAll('.plugin-card').forEach(card => {
+      if (card === dragEl) return;
+      const r = card.getBoundingClientRect();
+      if (!hit && x >= r.left && x <= r.right && y >= r.top && y <= r.bottom) hit = card;
+      const cx = r.left + r.width / 2;
+      const cy = r.top + r.height / 2;
+      const d = (x - cx) * (x - cx) + (y - cy) * (y - cy);
+      if (d < bestDist) { bestDist = d; best = card; }
+    });
+    return hit || best;
+  }
+
+  grid.addEventListener('pointerdown', ev => {
+    if (sortMode !== 'default') return;        // 只有「預設排序」可拖
+    if (ev.button !== undefined && ev.button !== 0) return;
+    const handle = ev.target.closest('.card-drag');
+    if (!handle) return;
+    const card = handle.closest('.plugin-card');
+    if (!card) return;
+    ev.preventDefault();
+    dragEl = card;
+    moved = false;
+    activePointer = ev.pointerId;
+    // Capture 掛在 grid（容器唔會被 set 樣式影響），之後 move／up 一定收得到
+    try { grid.setPointerCapture(ev.pointerId); } catch (err) {}
+    card.classList.add('dragging');
+    document.body.classList.add('is-card-dragging');
+  });
+
+  grid.addEventListener('pointermove', ev => {
+    if (!dragEl) return;
+    if (activePointer !== null && ev.pointerId !== activePointer && ev.pointerId !== undefined) return;
+    ev.preventDefault();
+    if (!moved) moved = true;
+    const target = findTarget(ev.clientX, ev.clientY);
+    if (!target || target === dragEl) return;
+
+    const r = target.getBoundingClientRect();
+    const cx = r.left + r.width / 2;
+    const cy = r.top + r.height / 2;
+    // 同一行時比較左右；否則比較上下（支援橫向同縱向搬移）
+    const sameRow = ev.clientY >= r.top && ev.clientY <= r.bottom;
+    const insertAfter = sameRow ? (ev.clientX > cx) : (ev.clientY > cy);
+    const ref = insertAfter ? target.nextSibling : target;
+    if (ref !== dragEl) grid.insertBefore(dragEl, ref);
+  });
+
+  function endDrag() {
+    if (!dragEl) return;
+    const el = dragEl;
+    dragEl = null;
+    activePointer = null;
+    el.classList.remove('dragging');
+    document.body.classList.remove('is-card-dragging');
+    if (moved) {
+      suppressClick = true;
+      saveOrder(renumber());
+      setTimeout(() => { suppressClick = false; }, 0);
+    }
+  }
+  grid.addEventListener('pointerup', endDrag);
+  grid.addEventListener('pointercancel', endDrag);
+  window.addEventListener('pointerup', endDrag);
+  window.addEventListener('blur', endDrag);
+
+  // 拖完之後唔好順手開詳情視窗
+  grid.addEventListener('click', ev => {
+    if (suppressClick) { ev.stopPropagation(); ev.preventDefault(); }
+  }, true);
+})();
+
 document.addEventListener('mousemove', e => {
   const card = e.target.closest('.plugin-card');
   if (!card) return;
@@ -901,12 +1081,6 @@ document.addEventListener('mousemove', e => {
   card.style.setProperty('--mouse-y', (e.clientY - r.top) + 'px');
 });
 </script>
-<!--
-該專案由 TManOxO 及 AI 建立而成
-作者 Github: @TManOxO
-專案倉庫：TManOxO/Omni-AIO-Hub
-本檔隨專案依 MIT License 授權，完整條件參閱專案根目錄 LICENSE
--->
 <script src="assets/ads.js" defer></script>
 </body>
 </html>

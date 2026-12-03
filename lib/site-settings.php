@@ -25,6 +25,10 @@ function site_settings_keys(): array {
         'picker_md',      // 首頁「選擇你的軟件」分頁文案（基本 Markdown，可於站點設定編輯）
         'picker_eyebrow', // 首頁分頁畫面的小標籤文字（例：第一步 · 選擇你的軟件）
         'picker_icon',    // 首頁分頁畫面的小標籤圖示（emoji 或 Font Awesome class）
+        'footer_note',    // 頁尾說明文字（支援基本 Markdown，可在站點設定編輯）
+        'switch_prev_label',   // v11.4：後台「⇄ 切換分頁」下拉：返回上一頁的文字（後面自動加（分頁 id））
+        'switch_home_label',   // v11.4：後台「⇄ 切換分頁」下拉：返回首頁的文字
+        'switch_repick_label', // v11.4：後台「⇄ 切換分頁」下拉：重新選擇分頁的文字
     ];
 }
 
@@ -134,6 +138,11 @@ function site_settings_defaults(?string $sectionLabel = null): array {
         'picker_md'     => site_picker_md_default(),
         'picker_eyebrow' => '第一步 · 選擇你的軟件',
         'picker_icon'    => 'fa-solid fa-layer-group',
+        'footer_note'    => '規則僅供學習與個人使用；本站採純檔案儲存，無資料庫。',
+        // v11.4：切換分頁下拉的三條固定連結文字（可在站點設定自訂；返回上一頁後面自動補（分頁 id））
+        'switch_prev_label'   => '← 返回上一頁',
+        'switch_home_label'   => '← 返回首頁（選擇分頁）',
+        'switch_repick_label' => '⇄ 重新選擇分頁…',
         'announcements' => site_default_announcements($label),
         'announcement_types' => site_default_announcement_types(),
         'dock_items'    => site_default_dock_items(),
@@ -196,10 +205,6 @@ function site_clean_announcement_types($list): array {
     // 全部刪光或資料損毀時回到內建兩種類型，避免公告無法顯示
     return $clean ?: site_default_announcement_types();
 }
-// 該專案由 TManOxO 及 AI 建立而成
-// 作者 Github: @TManOxO
-// 專案倉庫：TManOxO/Omni‑AIO‑Hub
-// 本檔隨專案依 MIT License 授權，完整條件參閱專案根目錄 LICENSE
 
 /** 淨化 Dock 項目：action 只接受 home / search / link，空白標籤自動剔除 */
 function site_clean_dock_items($list): array {
@@ -256,6 +261,10 @@ function site_settings_load(): array {
             }
         }
     }
+    // v9.8：公告類型全站統一（data/announcement-types.json），唔再跟個別分頁 settings.json 走
+    if (function_exists('announcement_types_global_load')) {
+        $settings['announcement_types'] = announcement_types_global_load();
+    }
     return $settings;
 }
 
@@ -295,26 +304,77 @@ function site_announcements_save(array $list): bool {
     return site_settings_write($settings);
 }
 
-/** 讀取公告類型清單 */
-function site_announcement_types_load(): array {
-    return site_settings_load()['announcement_types'];
+/** 公告類型全域檔（v9.8：全站統一，選擇頁與所有分頁共用同一份） */
+function announcement_types_global_file(): string {
+    return DATA_ROOT . '/announcement-types.json';
 }
 
-/** 儲存公告類型清單 */
+/** 讀取全站公告類型：第一次使用時由舊資料（第一分頁／舊版 settings.json）種入 */
+function announcement_types_global_load(): array {
+    $file = announcement_types_global_file();
+    if (is_file($file)) {
+        $json = json_decode((string)@file_get_contents($file), true);
+        if (is_array($json)) {
+            if (isset($json['types']) && is_array($json['types'])) {
+                return site_clean_announcement_types($json['types']);
+            }
+            if (isset($json[0])) {
+                return site_clean_announcement_types($json);
+            }
+        }
+    }
+
+    // 未建立時：優先用第一個分頁 settings.json 內的公告類型，其次舊版 data/settings.json，最後預設
+    $seed = [];
+    $firstSettings = DATA_ROOT . '/sections_data/shadowrocket/settings.json';
+    if (is_file($firstSettings)) {
+        $j = json_decode((string)@file_get_contents($firstSettings), true);
+        if (is_array($j) && isset($j['announcement_types']) && is_array($j['announcement_types'])) {
+            $seed = $j['announcement_types'];
+        }
+    }
+    if (!$seed && is_file(DATA_ROOT . '/settings.json')) {
+        $j = json_decode((string)@file_get_contents(DATA_ROOT . '/settings.json'), true);
+        if (is_array($j) && isset($j['announcement_types']) && is_array($j['announcement_types'])) {
+            $seed = $j['announcement_types'];
+        }
+    }
+    $types = site_clean_announcement_types($seed ?: site_default_announcement_types());
+    announcement_types_global_save($types);
+    return $types;
+}
+
+/** 儲存全站公告類型（原子寫入，沿用版本號格式） */
+function announcement_types_global_save(array $types): bool {
+    $clean = site_clean_announcement_types($types);
+    $payload = ['version' => 1, 'updated_at' => date('c'), 'types' => $clean];
+    $json = json_encode($payload, JSON_UNESCAPED_UNICODE | JSON_UNESCAPED_SLASHES | JSON_PRETTY_PRINT);
+    if ($json === false) return false;
+    $tmp = announcement_types_global_file() . '.tmp';
+    if (@file_put_contents($tmp, $json, LOCK_EX) === false) return false;
+    return @rename($tmp, announcement_types_global_file());
+}
+
+/** 讀取公告類型清單（全站統一；仍保留函式名以免舊程式碼出錯） */
+function site_announcement_types_load(): array {
+    return announcement_types_global_load();
+}
+
+/** 儲存公告類型清單（寫入全站檔，同時同步目前分頁設定，保持舊資料一致） */
 function site_announcement_types_save(array $types): bool {
+    $clean = site_clean_announcement_types($types);
+    $ok = announcement_types_global_save($clean);
+    // 同步寫回目前分頁的 settings.json（只為資料完整性，讀取時一律以全域檔為準）
     $settings = site_settings_load();
-    $settings['announcement_types'] = site_clean_announcement_types($types);
-    return site_settings_write($settings);
+    $settings['announcement_types'] = $clean;
+    site_settings_write($settings);
+    return $ok;
 }
 
 /** 讀取底部 Dock 項目 */
 function site_dock_items_load(): array {
     return site_settings_load()['dock_items'];
 }
-// 該專案由 TManOxO 及 AI 建立而成
-// 作者 Github: @TManOxO
-// 專案倉庫：TManOxO/Omni‑AIO‑Hub
-// 本檔隨專案依 MIT License 授權，完整條件參閱專案根目錄 LICENSE
 
 /** 儲存底部 Dock 項目 */
 function site_dock_items_save(array $items): bool {

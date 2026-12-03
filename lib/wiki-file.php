@@ -35,7 +35,7 @@ function wiki_parse_page(string $raw): array {
         'name'     => '',
         'author'   => SITE_AUTHOR,
         'version'  => '',
-        'category' => 'Shadowrocket 規則', // 向後相容：第一分類
+        'category' => '',                  // v9.6：新卡片預設不帶任何分類（需要時在編輯頁自行勾選）
         'categories' => [],                // 多分類（由多條 @category: 行累積）
         'cardtype' => '',                  // 卡片類型標籤（留空沿用站點設定）
         'cardtype_color' => '',            // 卡片類型標籤顏色（#rrggbb）
@@ -43,6 +43,7 @@ function wiki_parse_page(string $raw): array {
         'mitmlabel_color' => '',           // MITM 標籤顏色（#rrggbb）
         'icon'     => '',
         'date'     => '',
+        'time'     => '',                  // v10.4：卡片時間（HH:MM），只用於排序，卡片不顯示
         'url'      => '',
         'install'  => '',
         'repo'     => '',   // 每條規則專屬的回饋／GitHub 倉庫網址，留空則沿用 config.php 的 SITE_REPO
@@ -115,12 +116,61 @@ function wiki_list_pages_in(string $sectionId): array {
         $parsed['id'] = $id;
         $parsed['raw'] = $raw;
         $parsed['ruleCount'] = wiki_count_rules($parsed['body']);
+        $parsed['mtime'] = (int)@filemtime($f); // v9.8：時間排序用（建立／最後更新時間）
         $list[] = $parsed;
     }
-    usort($list, function ($a, $b) {
-        return strcmp($b['meta']['date'], $a['meta']['date']);
-    });
+    // v9.6：排序規則
+    // 1) 管理員手動拖曳過（order.json 有記錄）→ 依記錄順序
+    // 2) 未拖曳過 → 以卡片日期新到舊（最新卡片放第一），同日再按名稱自然排序
+    $order = wiki_load_order($sectionId);
+    if ($order) {
+        $pos = array_flip($order);
+        usort($list, function ($a, $b) use ($pos) {
+            $pa = $pos[$a['id']] ?? PHP_INT_MAX;
+            $pb = $pos[$b['id']] ?? PHP_INT_MAX;
+            if ($pa === $pb) return strcmp($b['meta']['date'], $a['meta']['date']);
+            return $pa <=> $pb;
+        });
+    } else {
+        usort($list, function ($a, $b) {
+            $cmp = strcmp($b['meta']['date'], $a['meta']['date']);
+            if ($cmp !== 0) return $cmp;
+            return strnatcasecmp((string)$a['meta']['name'], (string)$b['meta']['name']);
+        });
+    }
     return $list;
+}
+
+/** 卡片排列記錄檔：data/sections_data/<分頁>/order.json（陣列，內容為卡片 id） */
+function wiki_order_file(string $sectionId): string {
+    return section_data_root($sectionId) . '/order.json';
+}
+
+/** 讀取某分頁的卡片順序；沒有檔案或損毀時回傳空陣列 */
+function wiki_load_order(string $sectionId): array {
+    $file = wiki_order_file($sectionId);
+    if (!is_file($file)) return [];
+    $json = json_decode((string)file_get_contents($file), true);
+    if (!is_array($json)) return [];
+    return array_values(array_filter(array_map(function ($v) {
+        return trim((string)$v);
+    }, $json), function ($v) { return $v !== ''; }));
+}
+
+/** 儲存卡片順序（只保留仍存在的卡片 id） */
+function wiki_save_order(string $sectionId, array $ids): bool {
+    $dir = section_data_root($sectionId);
+    if (!is_dir($dir)) @mkdir($dir, 0700, true);
+    $clean = [];
+    foreach ($ids as $id) {
+        $id = trim((string)$id);
+        if ($id === '' || !preg_match('/^[a-z0-9\-]+$/i', $id)) continue;
+        if (in_array($id, $clean, true)) continue;
+        $clean[] = $id;
+    }
+    $ok = file_put_contents(wiki_order_file($sectionId), json_encode($clean, JSON_UNESCAPED_UNICODE | JSON_PRETTY_PRINT), LOCK_EX);
+    if ($ok !== false) @chmod(wiki_order_file($sectionId), 0600);
+    return $ok !== false;
 }
 
 /** 讀取目前分頁的所有規則頁 */
@@ -157,7 +207,7 @@ function wiki_delete_page(string $pageId): bool {
 
 /** 組合 metadata + 本體為儲存用文字 */
 function wiki_compose_page(array $meta, string $body): string {
-    $keys = ['name', 'author', 'version', 'category', 'cardtype', 'cardtype_color', 'mitmlabel', 'mitmlabel_color', 'icon', 'date', 'url', 'install', 'repo', 'mitm', 'hosts', 'desc'];
+    $keys = ['name', 'author', 'version', 'category', 'cardtype', 'cardtype_color', 'mitmlabel', 'mitmlabel_color', 'icon', 'date', 'time', 'url', 'install', 'repo', 'mitm', 'hosts', 'desc'];
     $out = [];
     foreach ($keys as $k) {
         if ($k === 'category') {
@@ -193,7 +243,7 @@ function wiki_category_counts(array $pages): array {
             $cats = [$p['meta']['category'] ?: ''];
         }
         $cats = array_values(array_unique(array_filter(array_map('trim', $cats), fn($c) => $c !== '')));
-        if (!$cats) $cats = ['其他'];
+        if (!$cats) continue; // v9.6：沒有分類的卡片不建立分類按鈕，只出現在「全部」
         foreach ($cats as $cat) {
             $counts[$cat] = ($counts[$cat] ?? 0) + 1;
         }
@@ -201,10 +251,6 @@ function wiki_category_counts(array $pages): array {
     arsort($counts);
     return $counts;
 }
-// 該專案由 TManOxO 及 AI 建立而成
-// 作者 Github: @TManOxO
-// 專案倉庫：TManOxO/Omni‑AIO‑Hub
-// 本檔隨專案依 MIT License 授權，完整條件參閱專案根目錄 LICENSE
 
 /* ---------------- 分類管理（data/sections_data/<分頁>/categories.json，無資料庫） ---------------- */
 
@@ -388,10 +434,6 @@ function wiki_rename_category(string $old, string $new): array {
     if (in_array($new, $list, true)) {
         return ['ok' => false, 'updated' => 0, 'message' => '分類「' . $new . '」已存在，請改用其他名稱。'];
     }
-// 該專案由 TManOxO 及 AI 建立而成
-// 作者 Github: @TManOxO
-// 專案倉庫：TManOxO/Omni‑AIO‑Hub
-// 本檔隨專案依 MIT License 授權，完整條件參閱專案根目錄 LICENSE
 
     // 1) 更新清單：沿用原位置，原本不存在則附加到最後
     $idx = array_search($old, $list, true);

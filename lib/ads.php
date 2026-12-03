@@ -136,11 +136,6 @@ function ads_normalize_settings($input): array {
     $default['output_script'] = array_key_exists('output_script', $input) ? !empty($input['output_script']) : true;
     $default['output_meta'] = array_key_exists('output_meta', $input) ? !empty($input['output_meta']) : true;
 
-// 該專案由 TManOxO 及 AI 建立而成
-// 作者 Github: @TManOxO
-// 專案倉庫：TManOxO/Omni‑AIO‑Hub
-// 本檔隨專案依 MIT License 授權，完整條件參閱專案根目錄 LICENSE
-
     // 舊版沒有 verify_method 時，依原本兩個開關推回一個預設方式，避免升級後驗證碼消失。
     $method = (string)($input['verify_method'] ?? '');
     if (!in_array($method, ['script', 'ads_txt', 'meta'], true)) {
@@ -294,10 +289,6 @@ function ads_output_script(): bool {
     $ads = ads_load();
     return !empty($ads['output_script']);
 }
-// 該專案由 TManOxO 及 AI 建立而成
-// 作者 Github: @TManOxO
-// 專案倉庫：TManOxO/Omni‑AIO‑Hub
-// 本檔隨專案依 MIT License 授權，完整條件參閱專案根目錄 LICENSE
 
 /** 是否輸出 google-adsense-account meta 到全站 head */
 function ads_output_meta(): bool {
@@ -331,10 +322,6 @@ function ads_position_active(string $id): bool {
     if ($pos['mode'] === 'third_party') return trim((string)$pos['fallback']) !== '';
     return ads_publisher() !== '' && !empty($pos['slots']);
 }
-// 該專案由 TManOxO 及 AI 建立而成
-// 作者 Github: @TManOxO
-// 專案倉庫：TManOxO/Omni‑AIO‑Hub
-// 本檔隨專案依 MIT License 授權，完整條件參閱專案根目錄 LICENSE
 
 /** 是否有任何已設定的廣告位（用來判斷即使選 meta／ads.txt，仍需載入廣告執行腳本） */
 function ads_has_active_units(): bool {
@@ -421,10 +408,6 @@ function ads_render(string $id): string {
         'data-ad-slot' => $slot,
         'data-ad-format' => (string)$def['format'],
     ];
-// 該專案由 TManOxO 及 AI 建立而成
-// 作者 Github: @TManOxO
-// 專案倉庫：TManOxO/Omni‑AIO‑Hub
-// 本檔隨專案依 MIT License 授權，完整條件參閱專案根目錄 LICENSE
 
     $attrHtml = '';
     foreach ($attrs as $name => $value) {

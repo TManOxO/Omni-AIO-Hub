@@ -3,6 +3,7 @@
 // 作者 Github: @TManOxO
 // 專案倉庫：TManOxO/Omni‑AIO‑Hub
 // 本檔隨專案依 MIT License 授權，完整條件參閱專案根目錄 LICENSE
+
 // edit.php — 編輯／新增規則（需登入）；含刪除規則按鈕
 require __DIR__ . '/lib/auth.php';
 require __DIR__ . '/lib/wiki-file.php';
@@ -44,7 +45,7 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
         }, $postedCats), function ($c) {
             return $c !== '';
         })));
-        if (!$postedCats) $postedCats = [$categories[0] ?? ($section['label'] . ' 規則')];
+        // v9.6：沒有勾選任何分類就保持空白（不再自動套用第一個分類／「<分頁名> 規則」）
 
         $cardTypeColor = (string)($_POST['cardtype_color'] ?? '');
         $mitmColor = (string)($_POST['mitmlabel_color'] ?? '');
@@ -52,7 +53,7 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
             'name'     => trim($_POST['name'] ?? ''),
             'author'   => trim($_POST['author'] ?? SITE_AUTHOR),
             'version'  => trim($_POST['version'] ?? ''),
-            'category' => $postedCats[0],
+            'category' => $postedCats ? $postedCats[0] : '',
             'categories' => $postedCats,
             'cardtype' => trim($_POST['cardtype'] ?? ''),
             'cardtype_color' => preg_match('/^#[0-9a-fA-F]{6}$/', $cardTypeColor) ? strtolower($cardTypeColor) : '',
@@ -60,6 +61,7 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
             'mitmlabel_color' => preg_match('/^#[0-9a-fA-F]{6}$/', $mitmColor) ? strtolower($mitmColor) : '',
             'icon'     => trim($_POST['icon'] ?? ''),
             'date'     => trim($_POST['date'] ?? date('Y-m-d')),
+            'time'     => preg_match('/^([01]\d|2[0-3]):[0-5]\d$/', trim((string)($_POST['time'] ?? ''))) ? trim($_POST['time']) : '',
             'url'      => trim($_POST['url'] ?? ''),
             'install'  => trim($_POST['install'] ?? ''),
             'repo'     => trim($_POST['repo'] ?? ''),
@@ -69,7 +71,18 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
         ];
         $body = $_POST['body'] ?? '';
 
-        // 自動把表單選擇的分類補進清單（若尚未存在）
+        // v9.10：新增卡片必須用唯一檔名。舊版固定存成 new-rule.txt，第 2 張起就覆寫同一檔
+        // （表面睇落最多得 3 張卡）。依名稱 slug 產生 id，碰撞時加 -2、-3… 後綴。
+        if ($pageId === 'new-rule' || $pageId === '') {
+            $base = wiki_sanitize_id(strtolower(trim((string)$meta['name'])));
+            // 中文／特殊名稱會變成一串底線，改用 card 開頭；後綴加隨機 hex，避免同名卡片碰撞覆寫
+            if ($base === '' || preg_match('/^_+$/', $base)) $base = 'card';
+            do {
+                $pageId = $base . '-' . substr(bin2hex(random_bytes(3)), 0, 6);
+            } while (file_exists(wiki_page_path($pageId)));
+        }
+
+        // 自動把表單選擇的分類補進清單（若尚未存在）；沒有勾選時不會新增任何分類
         foreach ($meta['categories'] as $c) {
             if ($c !== '' && !in_array($c, $categories, true)) {
                 $categories = wiki_add_category($c);
@@ -105,10 +118,7 @@ $formMitmColor = preg_match('/^#[0-9a-fA-F]{6}$/', (string)($m['mitmlabel_color'
 require_once __DIR__ . '/lib/card-templates.php';
 $tplBasic = card_template_basic();
 $tplAll = card_templates();
-// 該專案由 TManOxO 及 AI 建立而成
-// 作者 Github: @TManOxO
-// 專案倉庫：TManOxO/Omni‑AIO‑Hub
-// 本檔隨專案依 MIT License 授權，完整條件參閱專案根目錄 LICENSE
+
 // v9.2：新增卡片時預填「卡片範本」，令每次新增都有起點；編輯既有卡片時完全不套用（不會蓋掉你的內容）
 // v9.3：預填內容改用第一個範本（DNS 防泄漏），但仍可於上方選單改用其他範本
 if (!$exists) {
@@ -130,10 +140,17 @@ if (!$exists) {
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1.0">
 <title>編輯卡片 · <?= e($site['site_name']) ?></title>
-<link rel="stylesheet" href="assets/style.css">
+<link rel="stylesheet" href="assets/style.css?v=11.4">
 <?= ads_head() ?>
 </head>
 <body>
+<!--
+該專案由 TManOxO 及 AI 建立而成
+作者 Github: @TManOxO
+專案倉庫：TManOxO/Omni‑AIO‑Hub
+本檔隨專案依 MIT License 授權，完整條件參閱專案根目錄 LICENSE
+-->
+
 <div class="ambient-mesh"><div class="aurora-orb orb-1"></div><div class="aurora-orb orb-2"></div><div class="aurora-orb orb-3"></div></div>
 <div class="cyber-grid"></div>
 
@@ -142,10 +159,10 @@ if (!$exists) {
     <h1 style="margin:0;font-size:20px;"><?= $exists ? '編輯 卡片' : '新增 卡片' ?></h1>
     <div style="display:flex;gap:8px;flex-wrap:wrap;align-items:center;">
       <span class="section-badge" style="--sec-color:<?= e($section['color']) ?>;">目前分頁：<?= e($section['label']) ?></span>
-      <a class="btn-ghost ios-btn" href="index.php?pick=1">⇄ 切換分頁</a>
-      <a class="btn-ghost ios-btn" href="index.php?section=<?= e($section['id']) ?>">← 返回首頁</a>
-      <a class="btn-ghost ios-btn" href="category-manage.php">🏷 分類管理</a>
-      <a class="btn-ghost ios-btn" href="settings.php">⚙ 站點設定</a>
+      <!-- v10.4：切換分頁下拉排在登出前面（返回連結收在選單內）；登出固定最右 -->
+      <a class="btn-ghost ios-btn" href="category-manage.php?section=<?= e($section['id']) ?>">🏷 分類管理</a>
+      <a class="btn-ghost ios-btn" href="settings.php?section=<?= e($section['id']) ?>">⚙ 站點設定</a>
+      <?= section_switch_menu($section) ?>
       <a class="btn-ghost ios-btn" href="logout.php">登出</a>
     </div>
   </div>
@@ -157,13 +174,6 @@ if (!$exists) {
   <form method="post" id="rule-form">
     <input type="hidden" name="action" id="form-action" value="save">
     <div class="edit-card ios-glass">
-	
-<!--
-該專案由 TManOxO 及 AI 建立而成
-作者 Github: @TManOxO
-專案倉庫：TManOxO/Omni-AIO-Hub
-本檔隨專案依 MIT License 授權，完整條件參閱專案根目錄 LICENSE
--->
       <!-- v9.2：卡片範本快速填入（只填欄位，唔會自動儲存） -->
       <div class="tpl-bar">
         <span class="tpl-bar-label">📋 卡片範本</span>
@@ -207,7 +217,7 @@ if (!$exists) {
                   <span><?= e($c) ?></span>
                 </label>
               <?php endforeach; ?>
-              <p class="cat-select-hint">一張卡片可勾選多個分類；沒有勾選時會使用第一個分類。</p>
+              <p class="cat-select-hint">一張卡片可勾選多個分類；沒有勾選就留空（不會自動套用任何分類，卡片只會出現在「全部」）。</p>
             </div>
           </div>
         </div>
@@ -243,9 +253,15 @@ if (!$exists) {
             </div>
           </div>
         </div>
-        <div class="edit-field">
-          <label>日期</label>
-          <input name="date" value="<?= e($m['date']) ?>">
+        <div class="edit-field edit-field-row">
+          <div>
+            <label>日期（日曆選擇或手動輸入 YYYY-MM-DD）</label>
+            <input type="date" name="date" maxlength="10" value="<?= e($m['date']) ?>">
+          </div>
+          <div>
+            <label>時間（僅用於排序先後，卡片唔顯示）</label>
+            <input type="time" name="time" value="<?= e($m['time'] ?? '') ?>">
+          </div>
         </div>
         <div class="edit-field">
           <label>圖示 URL（留空使用預設盾形圖示）</label>
@@ -282,12 +298,7 @@ if (!$exists) {
         <textarea name="desc" rows="3" placeholder="簡短說明這條規則的用途、注意事項…"><?= e($m['desc']) ?></textarea>
       </div>
     </div>
-<!--
-該專案由 TManOxO 及 AI 建立而成
-作者 Github: @TManOxO
-專案倉庫：TManOxO/Omni-AIO-Hub
-本檔隨專案依 MIT License 授權，完整條件參閱專案根目錄 LICENSE
--->
+
     <div class="edit-card ios-glass">
       <div class="edit-field">
         <label>規則本體（<?= e($site['install_label']) ?> Rule / Rewrite / Script 純文字）</label>
@@ -307,6 +318,7 @@ if (!$exists) {
   </form>
 </div>
 
+<script src="assets/ui-common.js"></script>
 <script>
 // 切換 MITM 時顯示／隱藏主機名欄位
 const mitmSelect = document.getElementById('mitm-select');
@@ -355,10 +367,7 @@ mitmSelect.addEventListener('change', () => {
   menu.addEventListener('click', function (e) { e.stopPropagation(); });
   syncText();
 })();
-// 該專案由 TManOxO 及 AI 建立而成
-// 作者 Github: @TManOxO
-// 專案倉庫：TManOxO/Omni‑AIO‑Hub
-// 本檔隨專案依 MIT License 授權，完整條件參閱專案根目錄 LICENSE
+
 // 標籤顏色即時預覽：文字／色碼／底色／邊框一起更新
 (function () {
   function colorWithAlpha(hex, alpha) {
@@ -408,10 +417,6 @@ mitmSelect.addEventListener('change', () => {
 </script>
 
 <script>
-// 該專案由 TManOxO 及 AI 建立而成
-// 作者 Github: @TManOxO
-// 專案倉庫：TManOxO/Omni‑AIO‑Hub
-// 本檔隨專案依 MIT License 授權，完整條件參閱專案根目錄 LICENSE
 // v9.2：卡片範本 → 填入表單欄位（name/version/desc/mitm/hosts/body），不自動提交
 (function () {
   // v9.3：範本內容由 PHP（lib/card-templates.php）輸出，避免 JS 與 PHP 兩份內容不同步

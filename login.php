@@ -3,6 +3,7 @@
 // 作者 Github: @TManOxO
 // 專案倉庫：TManOxO/Omni‑AIO‑Hub
 // 本檔隨專案依 MIT License 授權，完整條件參閱專案根目錄 LICENSE
+
 // login.php — 登入表單
 require __DIR__ . '/lib/auth.php';
 require __DIR__ . '/lib/site-settings.php';
@@ -27,18 +28,20 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1.0">
 <title>登入 · <?= htmlspecialchars($site['site_name']) ?></title>
-<link rel="stylesheet" href="assets/style.css">
+<link rel="stylesheet" href="assets/style.css?v=11.4">
 <?= ads_head() ?>
 </head>
 <body>
-<div class="ambient-mesh"><div class="aurora-orb orb-1"></div><div class="aurora-orb orb-2"></div><div class="aurora-orb orb-3"></div></div>
-<div class="cyber-grid"></div>
 <!--
 該專案由 TManOxO 及 AI 建立而成
 作者 Github: @TManOxO
-專案倉庫：TManOxO/Omni-AIO-Hub
+專案倉庫：TManOxO/Omni‑AIO‑Hub
 本檔隨專案依 MIT License 授權，完整條件參閱專案根目錄 LICENSE
 -->
+
+<div class="ambient-mesh"><div class="aurora-orb orb-1"></div><div class="aurora-orb orb-2"></div><div class="aurora-orb orb-3"></div></div>
+<div class="cyber-grid"></div>
+
 <main class="login-wrap">
   <div class="ios-glass login-card">
     <div class="login-logo">🛡️</div>
