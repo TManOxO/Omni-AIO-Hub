@@ -46,7 +46,8 @@ if (!$activeSection) {
         $pickerTotal += $pickerCounts[$s['id']];
     }
     $pickerLogin = auth_check_login();
-    $pickerIcon = trim((string)($site['site_icon'] ?? ''));
+    // v13.4：已上傳圖片但 site_icon 為空時，自動用 data/picker-icon.* 輸出（上傳完即見圖）
+    $pickerIcon = picker_icon_url($site);
 
     // v9.4：首頁分頁文案改由「站點設定」用基本 Markdown 編輯，未設定時用預設文案
     require_once __DIR__ . '/lib/markdown.php';
@@ -67,7 +68,7 @@ if (!$activeSection) {
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1.0">
 <title><?= e($site['site_name']) ?> · 選擇軟件</title>
-<link rel="stylesheet" href="assets/style.css?v=11.4">
+<link rel="stylesheet" href="assets/style.css?v=13.4">
 <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/@fortawesome/fontawesome-free@6.5.2/css/all.min.css">
 <?= ads_head() ?>
 </head>
@@ -255,7 +256,7 @@ function e(?string $s): string { return htmlspecialchars((string)$s, ENT_QUOTES,
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
 <title><?= e($site['site_name']) ?> · <?= e($site['html_suffix']) ?></title>
-<link rel="stylesheet" href="assets/style.css?v=11.4">
+<link rel="stylesheet" href="assets/style.css?v=13.4">
 <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/@fortawesome/fontawesome-free@6.5.2/css/all.min.css">
 <?= ads_head() ?>
 </head>

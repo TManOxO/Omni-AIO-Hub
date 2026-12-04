@@ -22,7 +22,7 @@ function site_settings_keys(): array {
         'repo_label',     // 首頁統計卡的倉庫標題（例：Shadowrocket 專屬倉庫）
         'html_suffix',    // 瀏覽器標題後綴（例：Shadowrocket 規則倉庫）
         'site_icon',      // 站點圖案：外部 URL，或上傳後由 site-icon.php 輸出
-        'picker_md',      // 首頁「選擇你的軟件」分頁文案（基本 Markdown，可於站點設定編輯）
+        'picker_md',      // v11.9：分頁層已停用（前端無輸出點，入口頁文案改讀 data/picker.json）；保留鍵只為相容舊 settings.json
         'picker_eyebrow', // 首頁分頁畫面的小標籤文字（例：第一步 · 選擇你的軟件）
         'picker_icon',    // 首頁分頁畫面的小標籤圖示（emoji 或 Font Awesome class）
         'footer_note',    // 頁尾說明文字（支援基本 Markdown，可在站點設定編輯）

@@ -77,7 +77,7 @@ function e(?string $s): string { return htmlspecialchars((string)$s, ENT_QUOTES,
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1.0">
 <title>分類管理 · <?= e($site['site_name']) ?></title>
-<link rel="stylesheet" href="assets/style.css?v=11.4">
+<link rel="stylesheet" href="assets/style.css?v=13.4">
 <?= ads_head() ?>
 </head>
 <body>

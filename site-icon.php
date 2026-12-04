@@ -10,6 +10,14 @@
 require __DIR__ . '/config.php';
 require_once __DIR__ . '/lib/sections.php';
 
+/** v11.9：找指定資料夾內最新的一張指定前綴圖檔（例：picker-icon.*） */
+function site_icon_pick_named(string $dir, string $base): string {
+    $files = glob($dir . '/' . $base . '.*') ?: [];
+    if (!$files) return '';
+    usort($files, fn($a, $b) => filemtime($b) <=> filemtime($a));
+    return $files[0];
+}
+
 /** 找指定資料夾內最新的一張 site-icon.* */
 function site_icon_pick(string $dir): string {
     $files = glob($dir . '/site-icon.*') ?: [];
@@ -19,13 +27,18 @@ function site_icon_pick(string $dir): string {
     return $files[0];
 }
 
+// v11.9：?pic=1 → 輸出「首頁分頁選擇畫面」自己上傳嘅圖案（data/picker-icon.*），與任何分頁無關
+$isPickerIcon = (string)($_GET['pic'] ?? '') === '1';
+
 $sectionId = section_valid_id($_GET['s'] ?? '');
 $file = '';
-if ($sectionId !== '') {
+if ($isPickerIcon) {
+    $file = site_icon_pick_named(DATA_ROOT, 'picker-icon');
+} elseif ($sectionId !== '') {
     $file = site_icon_pick(section_data_root($sectionId));
 }
 if ($file === '') {
-    // 未指定分頁、或該分頁尚未上傳：沿用舊版全站圖案
+    // 未指定分頁、該分頁尚未上傳、或入口頁圖案未上傳：退回舊版全站圖案（v13.4：pic=1 亦適用，避免上傳後仍 404）
     $file = site_icon_pick(DATA_ROOT);
 }
 if ($file === '') {

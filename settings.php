@@ -319,13 +319,53 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
     } elseif ($action === 'save_picker_labels') {
         // v9.6：首頁分頁畫面專屬文案（與任何軟件分頁完全獨立）
         $values = [];
+        // v11.9：picker_md（入口頁標題文案）回復正常儲存；呢個係入口頁有效欄位，唔好再移除
         foreach (['site_name', 'site_subtitle', 'site_tag', 'site_icon', 'picker_md', 'picker_eyebrow', 'picker_icon', 'footer_note'] as $k) {
             if (isset($_POST[$k])) $values[$k] = (string)$_POST[$k];
+        }
+        // v11.9：入口頁圖案支援上傳圖片（存 data/picker-icon.*，由 site-icon.php?pic=1 輸出），亦可直接填網址
+        $pickerUploadError = '';
+        if (isset($_FILES['picker_icon_file']) && is_array($_FILES['picker_icon_file'])) {
+            $file = $_FILES['picker_icon_file'];
+            $err = (int)($file['error'] ?? UPLOAD_ERR_NO_FILE);
+            if ($err !== UPLOAD_ERR_NO_FILE) {
+                if ($err !== UPLOAD_ERR_OK) {
+                    $pickerUploadError = '圖片上傳失敗（錯誤代碼 ' . $err . '）。';
+                } elseif ((int)($file['size'] ?? 0) > 1048576) {
+                    $pickerUploadError = '首頁分頁圖案不可大於 1 MB。';
+                } else {
+                    $info = @getimagesize((string)($file['tmp_name'] ?? ''));
+                    $mime = is_array($info) ? (string)($info['mime'] ?? '') : '';
+                    $extMap = [
+                        'image/png'  => 'png',
+                        'image/jpeg' => 'jpg',
+                        'image/webp' => 'webp',
+                        'image/gif'  => 'gif',
+                    ];
+                    if (!isset($extMap[$mime])) {
+                        $pickerUploadError = '只支援 PNG、JPG、WebP、GIF 圖片。';
+                    } else {
+                        $ext = $extMap[$mime];
+                        $target = DATA_ROOT . '/picker-icon.' . $ext;
+                        if (!@move_uploaded_file((string)$file['tmp_name'], $target)) {
+                            $pickerUploadError = '圖片寫入失敗，請確認 data/ 目錄具備寫入權限。';
+                        } else {
+                            @chmod($target, 0600);
+                            // 成功寫入先清走其他副檔名舊圖；再加時間戳避免瀏覽器快取
+                            foreach (glob(DATA_ROOT . '/picker-icon.*') ?: [] as $oldFile) {
+                                if ($oldFile !== $target) @unlink($oldFile);
+                            }
+                            $values['site_icon'] = 'site-icon.php?pic=1&v=' . time();
+                        }
+                    }
+                }
+            }
         }
         if (trim((string)($values['site_name'] ?? '')) === '') {
             $_SESSION['settings_flash'] = '首頁分頁畫面的站點名稱不可為空。';
         } else {
-            $_SESSION['settings_flash'] = picker_settings_save_labels($values) ? '已儲存首頁分頁畫面設定。' : '儲存失敗，請確認 data/ 目錄具備寫入權限。';
+            $sysMsg = picker_settings_save_labels($values) ? '已儲存首頁分頁畫面設定。' : '儲存失敗，請確認 data/ 目錄具備寫入權限。';
+            $_SESSION['settings_flash'] = $pickerUploadError !== '' ? $pickerUploadError : $sysMsg;
         }
         header('Location: settings.php#picker-panel');
         exit;
@@ -474,6 +514,7 @@ $dockItems = $site['dock_items'];
 
 // v9.6：首頁分頁畫面（data/picker.json）獨立設定
 $pickerSite = picker_settings_load();
+$pickerIconPreview = picker_icon_url($pickerSite); // v13.4：預覽與首頁用同一套偵測（有上傳檔就自動顯示）
 $pickerAnn = $pickerSite['announcements'];
 $pickerTypes = $pickerSite['announcement_types'];
 $pickerDock = $pickerSite['dock_items'];
@@ -501,7 +542,7 @@ $dockActionLabels = [
     'link' => '開啟連結',
 ];
 
-// 快速套用軟件名稱按鈕（只填入欄位，仍需按「儲存文案」才生效）
+// 快速套用軟件名稱按鈕（只填入欄位，仍需按「儲存設定」才生效）
 $presets = site_presets_load();
 // 分頁清單（首頁分頁按鈕管理用）
 $sections = sections_load();
@@ -512,7 +553,7 @@ $sections = sections_load();
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1.0">
 <title>站點設定 · <?= e($site['site_name']) ?></title>
-<link rel="stylesheet" href="assets/style.css?v=11.4">
+<link rel="stylesheet" href="assets/style.css?v=13.4">
 <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/@fortawesome/fontawesome-free@6.5.2/css/all.min.css">
 <?= ads_head() ?>
 </head>
@@ -608,130 +649,18 @@ $sections = sections_load();
     <p class="muted" style="font-size:12px;margin:10px 0 0;">分頁資料存於 <code>data/sections.json</code>；每個分頁的卡片、分類、站點設定分別放在 <code>data/sections_data/&lt;分頁&gt;/</code>，互不影響。</p>
   </div>
 
-  <!-- 站點文案 -->
-  <form method="post" enctype="multipart/form-data">
-    <input type="hidden" name="action" value="save_labels">
-    <div class="edit-card ios-glass">
-      <label style="display:block;font-size:12px;color:var(--text-muted);margin-bottom:12px;">站點文案（可用於 Shadowrocket、Surge 等不同軟件，不必侷限單一軟件）</label>
-      <div class="edit-grid">
-        <div class="edit-field" style="grid-column:1/-1;">
-          <label>快速套用文案（只會填入下列欄位，仍需按「儲存文案」才生效）</label>
-          <div class="preset-row">
-            <?php foreach ($sections as $secItem): ?>
-              <span class="preset-chip">
-                <button type="button" class="btn-ghost ios-btn preset-btn" data-preset="<?= e($secItem['label']) ?>"><?= e($secItem['label']) ?></button>
-              </span>
-            <?php endforeach; ?>
-            <span class="muted" style="font-size:12px;align-self:center;">按鈕清單在下方「軟件分頁按鈕」管理</span>
-          </div>
-        </div>
-
-        <div class="edit-field">
-          <label>站點名稱（SITE_NAME）</label>
-          <input name="site_name" value="<?= e($site['site_name']) ?>" required>
-        </div>
-        <div class="edit-field">
-          <label>副標題（SITE_SUBTITLE）</label>
-          <input name="site_subtitle" value="<?= e($site['site_subtitle']) ?>">
-        </div>
-        <div class="edit-field">
-          <label>頁面標籤（例：Shadowrocket 專屬）</label>
-          <input name="site_tag" value="<?= e($site['site_tag']) ?>">
-        </div>
-        <div class="edit-field">
-          <label>瀏覽器標題後綴（例：Shadowrocket 規則倉庫）</label>
-          <input name="html_suffix" value="<?= e($site['html_suffix']) ?>">
-        </div>
-        <div class="edit-field">
-          <label>匯入按鈕上的軟件名稱（例：Shadowrocket）</label>
-          <input name="install_label" value="<?= e($site['install_label']) ?>">
-        </div>
-        <div class="edit-field">
-          <label>首頁統計卡的倉庫標題（例：Shadowrocket 專屬倉庫）</label>
-          <input name="repo_label" value="<?= e($site['repo_label']) ?>">
-        </div>
-
-        <div class="edit-field" style="grid-column:1/-1;">
-          <label>站點圖案（圖示 URL，或上傳圖片）</label>
-          <div class="site-icon-editor">
-            <div class="site-icon-preview" aria-hidden="true">
-              <?php if (trim((string)$site['site_icon']) !== ''): ?>
-                <img class="brand-logo" src="<?= e($site['site_icon']) ?>" alt="" onerror="this.outerHTML='&lt;div class=&quot;card-icon-fallback&quot;&gt;🛡️&lt;/div&gt;'">
-              <?php else: ?>
-                <div class="card-icon-fallback">🛡️</div>
-              <?php endif; ?>
-            </div>
-            <div class="site-icon-fields">
-              <input name="site_icon" value="<?= e($site['site_icon']) ?>" placeholder="https://example.com/logo.png，或留空使用預設盾牌">
-              <div class="site-icon-upload-row">
-                <input type="file" name="site_icon_file" accept="image/png,image/jpeg,image/webp,image/gif">
-                <span class="muted">上傳 PNG / JPG / WebP / GIF，1 MB 以內；上傳後自動覆蓋舊圖。</span>
-              </div>
-              <p class="muted" style="font-size:12px;margin:6px 0 0;">上傳圖片會存到 <code>data/site-icon.*</code>，由 <code>site-icon.php</code> 輸出，不直接暴露 data 目錄。清空 URL 後按儲存可回到預設盾牌。</p>
-            </div>
-          </div>
-        </div>
-
-        <!-- v9.5：首頁分頁畫面小標籤（文字＋圖示）自訂 -->
-        <div class="edit-field">
-          <label>首頁分頁小標籤文字（例：第一步 · 選擇你的軟件）</label>
-          <input name="picker_eyebrow" value="<?= e($site['picker_eyebrow']) ?>" placeholder="第一步 · 選擇你的軟件">
-        </div>
-        <div class="edit-field">
-          <label>小標籤圖示（emoji 或 Font Awesome class，例：🧩 或 fa-solid fa-layer-group）</label>
-          <input name="picker_icon" value="<?= e($site['picker_icon']) ?>" placeholder="🧩 或 fa-solid fa-layer-group">
-        </div>
-
-        <!-- v9.4：首頁「選擇你的軟件」文案，用基本 Markdown 編輯，附即時預覽 -->
-        <div class="edit-field" style="grid-column:1/-1;">
-          <label>首頁「選擇你的軟件」文案（支援基本 Markdown：<code>#</code> 標題、<code>-</code> 清單、<code>**粗體**</code>、<code>`code`</code>、<code>[文字](網址)</code>）</label>
-          <textarea name="picker_md" rows="6" spellcheck="false" placeholder="# 請選擇查看的分頁&#10;- 選擇後才會顯示該軟件的卡片內容；隨時可以按「⇄ 重新選擇分頁」回到此頁重揀。"><?= e($site['picker_md'] !== '' ? $site['picker_md'] : site_picker_md_default()) ?></textarea>
-          <div class="md-preview">
-            <span class="md-preview-label">預覽</span>
-            <div class="picker-md"><?= md_basic_render($site['picker_md'] !== '' ? $site['picker_md'] : site_picker_md_default()) ?></div>
-          </div>
-          <p class="muted" style="font-size:12px;margin:8px 0 0;">留空會用預設文案；內容會直接顯示在首頁分頁選擇畫面的標題位置。</p>
-        </div>
-
-        <!-- v9.7：頁尾說明文字可自訂（支援基本 Markdown） -->
-        <div class="edit-field" style="grid-column:1/-1;">
-          <label>頁尾說明文字（支援基本 Markdown，例：規則僅供學習與個人使用；本站採純檔案儲存，無資料庫）</label>
-          <textarea name="footer_note" rows="2" spellcheck="false"><?= e($site['footer_note']) ?></textarea>
-        </div>
-
-        <!-- v11.4：後台「⇄ 切換分頁」下拉的三條固定連結文字可自訂（返回上一頁的（分頁 id）由系統自動加） -->
-        <div class="edit-field" style="grid-column:1/-1;">
-          <label>切換分頁下拉：返回上一頁文字（後面會自動加「（分頁 id）」，括號內容由系統產生、不可改）</label>
-          <input name="switch_prev_label" value="<?= e($site['switch_prev_label']) ?>" placeholder="← 返回上一頁">
-        </div>
-        <div class="edit-field">
-          <label>切換分頁下拉：返回首頁文字</label>
-          <input name="switch_home_label" value="<?= e($site['switch_home_label']) ?>" placeholder="← 返回首頁（選擇分頁）">
-        </div>
-        <div class="edit-field">
-          <label>切換分頁下拉：重新選擇分頁文字</label>
-          <input name="switch_repick_label" value="<?= e($site['switch_repick_label']) ?>" placeholder="⇄ 重新選擇分頁…">
-        </div>
-
-      </div>
-      <p class="muted" style="font-size:12px;margin:10px 0 0;">卡片類型標籤與 MITM 標籤已移到「編輯 卡片」逐張設定，可各自選擇顏色。</p>
-      <div class="edit-actions">
-        <button type="submit" class="btn-primary ios-btn">💾 儲存文案</button>
-      </div>
-      <p class="muted" style="font-size:12px;margin:10px 0 0;">文案儲存在 <code>data/settings.json</code>；刪除該檔即可回到 <code>config.php</code> 的預設值。</p>
-    </div>
-  </form>
-
+  <!-- v11.9：首頁分頁選擇畫面設定（存 data/picker.json），只影響「未揀分頁」嘅入口頁；與下面分頁文案完全分開 -->
   <!-- v9.6：首頁分頁選擇畫面（data/picker.json）獨立設定：站名、文案、公告、Dock 都唔跟任何軟件分頁 -->
   <div class="edit-card ios-glass" id="picker-panel">
     <div class="settings-card-head">
       <div>
-        <span class="settings-card-title">首頁分頁選擇畫面（獨立設定）</span>
+        <span class="settings-card-title">首頁分頁選擇畫面設定</span>
+        <!-- v11.9：此面板＝未揀分頁時嘅入口頁（data/picker.json），改呢度唔會影響任何分頁 -->
         <p class="settings-help">訪客未揀軟件前見到的畫面；站名、公告、Dock 全部獨立儲存於 <code>data/picker.json</code>，改呢度唔會影響任何分頁，反之亦然。</p>
       </div>
     </div>
 
-    <form method="post">
+    <form method="post" enctype="multipart/form-data">
       <input type="hidden" name="action" value="save_picker_labels">
       <div class="edit-grid">
         <div class="edit-field">
@@ -746,9 +675,28 @@ $sections = sections_load();
           <label>頁面標籤（右上 pill）</label>
           <input name="site_tag" value="<?= e($pickerSite['site_tag']) ?>">
         </div>
-        <div class="edit-field">
-          <label>站點圖案 URL（留空用 🛡️）</label>
-          <input name="site_icon" value="<?= e($pickerSite['site_icon']) ?>" placeholder="https://example.com/logo.png">
+        <!-- v12.9：入口頁圖案版面與「站點及首頁分頁設定」的站點圖案完全一致（左預覽＋圖示 URL＋上傳圖片）；
+             差別只在儲存位置：入口頁存 data/picker-icon.*，由 site-icon.php?pic=1 輸出
+             v13.4：預覽改用 picker_icon_url()，手動清空 URL 但仍有上傳檔時，預覽與首頁都會自動顯示該圖 -->
+        <div class="edit-field" style="grid-column:1/-1;">
+          <label>站點圖案（圖示 URL，或上傳圖片）</label>
+          <div class="site-icon-editor">
+            <div class="site-icon-preview" aria-hidden="true">
+              <?php if ($pickerIconPreview !== ''): ?>
+                <img class="brand-logo" src="<?= e($pickerIconPreview) ?>" alt="" onerror="this.outerHTML='&lt;div class=&quot;card-icon-fallback&quot;&gt;🛡️&lt;/div&gt;'">
+              <?php else: ?>
+                <div class="card-icon-fallback">🛡️</div>
+              <?php endif; ?>
+            </div>
+            <div class="site-icon-fields">
+              <input name="site_icon" value="<?= e($pickerSite['site_icon']) ?>" placeholder="https://example.com/logo.png，或留空使用預設盾牌">
+              <div class="site-icon-upload-row">
+                <input type="file" name="picker_icon_file" accept="image/png,image/jpeg,image/webp,image/gif">
+                <span class="muted">上傳 PNG / JPG / WebP / GIF，1 MB 以內；上傳後自動覆蓋舊圖。</span>
+              </div>
+              <p class="muted" style="font-size:12px;margin:6px 0 0;">上傳圖片會存到 <code>data/picker-icon.*</code>，由 <code>site-icon.php?pic=1</code> 輸出，不直接暴露 data 目錄。清空 URL 後按儲存，會自動沿用已上傳的圖片；要完全回到預設盾牌，請先刪除 <code>data/picker-icon.*</code> 再儲存。</p>
+            </div>
+          </div>
         </div>
         <div class="edit-field">
           <label>小標籤文字（例：第一步 · 選擇你的軟件）</label>
@@ -932,6 +880,108 @@ $sections = sections_load();
         </form>
       </details>
   </div>
+
+  <!-- v11.9：分頁站點文案（每個分頁獨立，存 data/sections_data/<分頁>/settings.json），只影響「已揀分頁」之後嘅頁面 -->
+  <form method="post" enctype="multipart/form-data">
+    <input type="hidden" name="action" value="save_labels">
+    <div class="edit-card ios-glass">
+      <label style="display:block;font-size:12px;color:var(--text-muted);margin-bottom:12px;">站點及首頁分頁設定（可用於 Shadowrocket、Surge 等不同軟件，不必侷限單一軟件）</label>
+      <!-- v11.9：此面板＝已揀分頁後嘅文案（data/sections_data/<分頁>/settings.json），每個分頁各自一份 -->
+      <div class="edit-grid">
+        <div class="edit-field" style="grid-column:1/-1;">
+          <label>快速套用（只會填入下列欄位，仍需按「儲存設定」才生效）</label>
+          <div class="preset-row">
+            <?php foreach ($sections as $secItem): ?>
+              <span class="preset-chip">
+                <button type="button" class="btn-ghost ios-btn preset-btn" data-preset="<?= e($secItem['label']) ?>"><?= e($secItem['label']) ?></button>
+              </span>
+            <?php endforeach; ?>
+            <span class="muted" style="font-size:12px;align-self:center;">按鈕清單在下方「軟件分頁按鈕」管理</span>
+          </div>
+        </div>
+
+        <div class="edit-field">
+          <label>首頁分頁名稱（SITE_NAME）</label>
+          <input name="site_name" value="<?= e($site['site_name']) ?>" required>
+        </div>
+        <div class="edit-field">
+          <label>副標題（SITE_SUBTITLE）</label>
+          <input name="site_subtitle" value="<?= e($site['site_subtitle']) ?>">
+        </div>
+        <div class="edit-field">
+          <label>頁面標籤（例：Shadowrocket 專屬）</label>
+          <input name="site_tag" value="<?= e($site['site_tag']) ?>">
+        </div>
+        <div class="edit-field">
+          <label>瀏覽器標題後綴（例：Shadowrocket 規則倉庫）</label>
+          <input name="html_suffix" value="<?= e($site['html_suffix']) ?>">
+        </div>
+        <div class="edit-field">
+          <label>匯入按鈕上的軟件名稱（例：Shadowrocket）</label>
+          <input name="install_label" value="<?= e($site['install_label']) ?>">
+        </div>
+        <div class="edit-field">
+          <label>首頁統計卡的倉庫標題（例：Shadowrocket 專屬倉庫）</label>
+          <input name="repo_label" value="<?= e($site['repo_label']) ?>">
+        </div>
+
+        <div class="edit-field" style="grid-column:1/-1;">
+          <label>站點圖案（圖示 URL，或上傳圖片）</label>
+          <div class="site-icon-editor">
+            <div class="site-icon-preview" aria-hidden="true">
+              <?php if (trim((string)$site['site_icon']) !== ''): ?>
+                <img class="brand-logo" src="<?= e($site['site_icon']) ?>" alt="" onerror="this.outerHTML='&lt;div class=&quot;card-icon-fallback&quot;&gt;🛡️&lt;/div&gt;'">
+              <?php else: ?>
+                <div class="card-icon-fallback">🛡️</div>
+              <?php endif; ?>
+            </div>
+            <div class="site-icon-fields">
+              <input name="site_icon" value="<?= e($site['site_icon']) ?>" placeholder="https://example.com/logo.png，或留空使用預設盾牌">
+              <div class="site-icon-upload-row">
+                <input type="file" name="site_icon_file" accept="image/png,image/jpeg,image/webp,image/gif">
+                <span class="muted">上傳 PNG / JPG / WebP / GIF，1 MB 以內；上傳後自動覆蓋舊圖。</span>
+              </div>
+              <p class="muted" style="font-size:12px;margin:6px 0 0;">上傳圖片會存到 <code>data/site-icon.*</code>，由 <code>site-icon.php</code> 輸出，不直接暴露 data 目錄。清空 URL 後按儲存可回到預設盾牌。</p>
+            </div>
+          </div>
+        </div>
+
+        <!-- v11.9：此處原本有「首頁分頁小標籤文字」與「小標籤圖示」兩個欄位，已移除。
+             原因：分頁層 settings.json 的 picker_eyebrow / picker_icon 前端冇輸出點（入口選擇頁讀 data/picker.json），
+             屬無效欄位；入口頁小標籤請用「首頁分頁選擇畫面設定」面板。 -->
+
+        <!-- v11.9：此處原本有「首頁『選擇你的軟件』文案」欄位，已移除。
+             原因：分頁層 settings.json 的 picker_md 前端冇任何輸出點（入口選擇頁讀的是 data/picker.json），
+             屬無效欄位；入口頁文案請改用上方「首頁分頁選擇畫面設定」面板。 -->
+
+        <!-- v9.7：頁尾說明文字可自訂（支援基本 Markdown） -->
+        <div class="edit-field" style="grid-column:1/-1;">
+          <label>頁尾說明文字（支援基本 Markdown，例：規則僅供學習與個人使用；本站採純檔案儲存，無資料庫）</label>
+          <textarea name="footer_note" rows="2" spellcheck="false"><?= e($site['footer_note']) ?></textarea>
+        </div>
+
+        <!-- v11.4：後台「⇄ 切換分頁」下拉的三條固定連結文字可自訂（返回上一頁的（分頁 id）由系統自動加） -->
+        <div class="edit-field" style="grid-column:1/-1;">
+          <label>切換分頁下拉：返回上一頁文字（後面會自動加「（分頁 id）」，括號內容由系統產生、不可改）</label>
+          <input name="switch_prev_label" value="<?= e($site['switch_prev_label']) ?>" placeholder="← 返回上一頁">
+        </div>
+        <div class="edit-field">
+          <label>切換分頁下拉：返回首頁文字</label>
+          <input name="switch_home_label" value="<?= e($site['switch_home_label']) ?>" placeholder="← 返回首頁（選擇分頁）">
+        </div>
+        <div class="edit-field">
+          <label>切換分頁下拉：重新選擇分頁文字</label>
+          <input name="switch_repick_label" value="<?= e($site['switch_repick_label']) ?>" placeholder="⇄ 重新選擇分頁…">
+        </div>
+
+      </div>
+      <p class="muted" style="font-size:12px;margin:10px 0 0;">卡片類型標籤與 MITM 標籤已移到「編輯 卡片」逐張設定，可各自選擇顏色。</p>
+      <div class="edit-actions">
+        <button type="submit" class="btn-primary ios-btn">💾 儲存設定</button>
+      </div>
+      <p class="muted" style="font-size:12px;margin:10px 0 0;">文案儲存在 <code>data/settings.json</code>；刪除該檔即可回到 <code>config.php</code> 的預設值。</p>
+    </div>
+  </form>
 
   <!-- AdSense／第三方廣告設定（v8） -->
   <form method="post">

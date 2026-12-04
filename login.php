@@ -28,7 +28,7 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1.0">
 <title>登入 · <?= htmlspecialchars($site['site_name']) ?></title>
-<link rel="stylesheet" href="assets/style.css?v=11.4">
+<link rel="stylesheet" href="assets/style.css?v=13.4">
 <?= ads_head() ?>
 </head>
 <body>

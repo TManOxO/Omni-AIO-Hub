@@ -140,7 +140,7 @@ if (!$exists) {
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1.0">
 <title>編輯卡片 · <?= e($site['site_name']) ?></title>
-<link rel="stylesheet" href="assets/style.css?v=11.4">
+<link rel="stylesheet" href="assets/style.css?v=13.4">
 <?= ads_head() ?>
 </head>
 <body>
