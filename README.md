@@ -10,6 +10,9 @@ Omni-AIO-Hub 是一個仿 DokuWiki、純檔案儲存、無資料庫的 All-in-On
 ![License](https://img.shields.io/badge/license-MIT-0a84ff)
 
 ---
+- Demo： https://demo-hub.1337.edu.kg/index.php
+
+---
 
 <details>
   <summary>目錄</summary>
